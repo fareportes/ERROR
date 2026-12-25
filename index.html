@@ -60,9 +60,11 @@ td>.pista{flex:1}
 button.tarea{display:flex;flex-direction:column;align-items:flex-start;text-align:left;margin:0;background:#fff;color:var(--n);border:1px solid var(--l);border-left:6px solid var(--a)}
 button.tarea.ok{border-left-color:var(--v)}button.tarea.mal{border-left-color:var(--r)}
 .tarea small{color:var(--g);font-weight:400}.tarea span{font-size:.82rem}
+#reg{width:min(440px,94vw)}#reg input,#reg button{display:block;width:100%;margin:8px 0}#minis img{margin-right:4px}
 </style></head><body>
 <header>Aseo y orden de la farmacia<div id="acc"></div></header>
 <dialog id="dclave" aria-label="Cambiar contraseña"></dialog>
+<dialog id="reg" aria-label="Registrar actividad"></dialog>
 <dialog id="camara" aria-label="Cámara"><video id="video" autoplay playsinline muted style="display:block;width:min(560px,86vw);max-height:65vh;background:#000;border-radius:10px"></video><button onclick="capturar()">Capturar</button><button onclick="cerrarCamara()">Cancelar</button></dialog>
 <div id="carga" role="status" hidden>
 <svg viewBox="0 0 220 180" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -110,7 +112,7 @@ async function entrar(){
   catch(e){$('carga').hidden=true;alert(e.message);}
   $('carga').hidden=true;
 }
-function salir(){guardado('token','');guardado('vista','');mes='';dia=filtroEstado='';capturas=[];cerrarCamara();cerrarClave();token=D=null;vista='perfil';fs=fg=desde=hasta=zg=tu='';ver();}
+function salir(){cerrarRegistro();guardado('token','');guardado('vista','');mes='';dia=filtroEstado='';capturas=[];cerrarCamara();cerrarClave();token=D=null;vista='perfil';fs=fg=desde=hasta=zg=tu='';ver();}
 let capturas=[],desfase=0,flujo=null;
 // Hora de Honduras según el reloj del servidor, no el del teléfono
 const sello=()=>new Date(Date.now()+desfase).toLocaleString('es-HN',{timeZone:'America/Tegucigalpa',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
@@ -142,6 +144,7 @@ function capturar(){
 }
 function quitarFoto(n){capturas.splice(n,1);pintarFotos();}
 function pintarFotos(){
+  if($('btnFoto'))$('btnFoto').textContent=capturas.length<3?`Tomar foto ${capturas.length+1} de 3`:'3 fotos listas';
   if($('minis'))$('minis').innerHTML=capturas.map((u,n)=>`<span style="display:inline-block;text-align:center"><img src="${u}" alt="Foto ${n+1}" style="width:96px;border-radius:8px;display:block"><button onclick="quitarFoto(${n})">Quitar</button></span> `).join('');
 }
 async function registrar(){
@@ -149,7 +152,7 @@ async function registrar(){
   if(!v('act'))return alert('Seleccione una actividad.');
   const d={act:v('act'),obs:v('obs'),fotos:capturas.map(u=>u.split(',')[1]),uid:Date.now().toString(36)+Math.random().toString(36).slice(2,10),tomada:Date.now()+desfase};
   try{cola([...cola(),{usuario:D.yo.usuario,d}]);}catch(e){return hacer('registrar',d);}
-  capturas=[];await enviar();
+  capturas=[];cerrarRegistro();await enviar();
   if(cola().some(p=>p.d.uid===d.uid))alert('Aún no se pudo enviar. Quedó guardado en este teléfono y se enviará después.');
   else alert('Guardado');
 }
@@ -299,8 +302,7 @@ function ver(){
   let h=`<section class="nav"><div class="quien"><b>${esc(y.nombre)}</b> (${esc(y.cargo)}) ${esc(y.sucursal)}${y.ga?' | GA: '+esc(y.ga):''}</div>${ir('perfil','Mi perfil')}${y.admin||y.gerente||y.area||y.asistente?ir('dash','Dashboard')+ir('diario','Control diario')+`<button class="${vista==='mensual'?'activo':''}" onclick="vista='mensual';verMes()">Mensual</button>`:''}${y.admin?ir('admin','Usuarios y actividades'):y.area||y.gerente?ir('admin','Colaboradores'):''}${y.gerente||y.admin?ir('tareas','Asignar actividades'):''}<button onclick="salir()">Cerrar sesión</button></section>`;
   guardado('vista',vista);
   if(vista==='perfil'&&!y.area)h+=pendientes();
-  if(vista==='perfil')h+=`<section ${y.area?'hidden':''}><h2>Registrar actividad</h2><select id="act"><option value="">Seleccione una actividad</option>${D.actividades.map((a,i)=>!y.tareas||y.tareas.split('\n').includes(clave(a))?`<option value="${i}">${esc(clave(a))} (${esc(a.frecuencia)})</option>`:'').join('')}</select>${inp('obs','Observaciones')}<br><button onclick="abrirCamara()">Tomar foto (obligatoria, máx. 3)</button><div id="minis"></div><button onclick="registrar()">Guardar registro</button></section>
-<section ${y.area?'hidden':''}><h2>Mi historial (desde ${esc(base())})</h2>${tabla(D.registros.filter(r=>r.usuario===y.usuario&&r.fecha>=base()).slice(-100))}</section>
+  if(vista==='perfil')h+=`<section ${y.area?'hidden':''}><h2>Mi historial (desde ${esc(base())})</h2>${tabla(D.registros.filter(r=>r.usuario===y.usuario&&r.fecha>=base()).slice(-100))}</section>
 `;
   if(vista==='dash'){
     const rs=D.registros.filter(r=>r.fecha>=(base())&&(!hasta||r.fecha<=hasta)&&(!fs||r.sucursal===fs)&&(!fg||r.ga===fg));
@@ -353,9 +355,12 @@ async function enviar(){
 addEventListener('online',enviar);
 setInterval(()=>{if(D&&cola().length)enviar();},60000);
 function elegir(i){
-  if(v('act')!==String(i)){capturas=[];pintarFotos();}
-  $('act').value=i;abrirCamara();
+  if($('act')?.value!==String(i))capturas=[];
+  const a=D.actividades[i];
+  $('reg').innerHTML=`<h2>${esc(clave(a))}</h2><input id="act" type="hidden" value="${i}"><input id="obs" placeholder="Observaciones (opcional)"><div id="minis"></div><button id="btnFoto" onclick="abrirCamara()"></button><button onclick="registrar()">Guardar registro</button><button class="no" onclick="cerrarRegistro()">Cancelar</button>`;
+  pintarFotos();$('reg').showModal();
 }
+function cerrarRegistro(){$('reg').close();}
 function pendientes(){
   const y=D.yo,h=D.hoy,d=new Date(h+'T12:00:00Z');
   d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
