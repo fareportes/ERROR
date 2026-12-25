@@ -65,6 +65,13 @@ button.tarea.ok{border-left-color:var(--v)}button.tarea.mal{border-left-color:va
 .globo::after{content:"";position:absolute;top:100%;left:50%;width:1px;height:34px;background:#ffffffaa}
 @keyframes subir{to{transform:translateY(calc(-100vh - 180px))}}
 @media (prefers-reduced-motion:reduce){.globo{display:none}}
+h3{font-size:.92rem;margin:14px 0 8px;color:var(--g)}h3::first-letter{text-transform:uppercase}
+.historial{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.historial article{color:var(--n);border:1px solid var(--l);border-left:5px solid var(--a);border-radius:12px;padding:10px 12px;background:#fff;overflow-wrap:anywhere}
+.historial article.ok{border-left-color:var(--v);background:#fff}.historial article.mal{border-left-color:var(--r);background:#fff}
+.historial article.pen{background:#fff}.historial .arriba{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;color:var(--n)}
+.historial .chip{white-space:nowrap}.historial small{color:var(--g)}.historial p{margin:6px 0}
+button.verfoto{background:var(--m);color:var(--t);border-color:var(--m);min-height:36px;padding:4px 12px;margin:6px 6px 0 0}
 </style></head><body>
 <header>Aseo y orden de la farmacia<div id="acc"></div></header>
 <dialog id="dclave" aria-label="Cambiar contraseña"></dialog>
@@ -293,6 +300,20 @@ function rechazar(id){
   const rechazo=m[n-1];
   if(rechazo)hacer('verificar',{id,rechazo});
 }
+function historial(rs){
+  if(!rs.length)return '<p>Aún no tienes registros en estas fechas.</p>';
+  const dias={};
+  rs.slice().reverse().forEach(r=>(dias[r.fecha]??=[]).push(r));
+  return Object.keys(dias).sort().reverse().map(f=>{
+    const titulo=f===D.hoy?'Hoy':new Date(f+'T12:00:00Z').toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+    return `<h3>${titulo}</h3><div class="historial">${dias[f].map(r=>{
+      const e=r.estado==='No cumple'?['No cumple','mal']:r.verificado?['Verificada','ok']:['Por verificar','pen'];
+      const fotos=[r.foto1,r.foto2,r.foto3].filter(Boolean).map((x,i)=>`<button class="verfoto" onclick="foto('${esc(x)}')">📷 Foto ${i+1}</button>`).join('');
+      const acciones=!r.verificado&&(D.yo.admin||D.yo.gerente)?`<div><button onclick="hacer('verificar',{id:'${esc(r.id)}'})">Verificar</button><button class="no" onclick="rechazar('${esc(r.id)}')">No cumple</button></div>`:'';
+      return `<article class="${e[1]}"><div class="arriba"><b>${esc(r.actividad)}</b><span class="chip ${e[1]}">${e[0]}</span></div><small>${esc(r.area)}, ${esc(r.hora)}${r.verificado?', revisó '+esc(r.verificado):''}</small>${r.observaciones?`<p>${esc(r.observaciones)}</p>`:''}<div>${fotos}</div>${acciones}</article>`;
+    }).join('')}</div>`;
+  }).join('');
+}
 function tabla(rs){
   return `<table><tr><th>Subido (fecha y hora)</th><th>Sucursal / GA</th><th>Colaborador</th><th>Actividad</th><th>Fotos</th><th>Verificó</th></tr>${rs.slice().reverse().map(r=>`<tr><td>${esc(r.fecha)} ${esc(r.hora)}</td><td>${esc(r.sucursal)}<br><small>${esc(r.ga)}</small></td><td>${esc(r.nombre)}</td><td>${esc(r.area)}: ${esc(r.actividad)}<br><small>${esc(r.observaciones)}</small>${r.estado==='No cumple'?'<br><span class="chip mal">No cumple</span>':''}</td><td>${[r.foto1,r.foto2,r.foto3].filter(Boolean).map((f,i)=>`<button onclick="foto('${esc(f)}')">${i+1}</button>`).join('')}</td><td>${r.verificado?esc(r.verificado):D.yo.admin||D.yo.gerente?`<button onclick="hacer('verificar',{id:'${esc(r.id)}'})">Verificar</button><button class="no" onclick="rechazar('${esc(r.id)}')">No cumple</button>`:'<span class="chip pen">Pendiente</span>'}</td></tr>`).join('')}</table>`;
 }
@@ -306,7 +327,7 @@ function ver(){
   let h=`<section class="nav"><div class="quien"><b>${esc(y.nombre)}</b> (${esc(y.cargo)}) ${esc(y.sucursal)}${y.ga?' | GA: '+esc(y.ga):''}</div>${ir('perfil','Mi perfil')}${y.admin||y.gerente||y.area||y.asistente?ir('dash','Dashboard')+ir('diario','Control diario')+`<button class="${vista==='mensual'?'activo':''}" onclick="vista='mensual';verMes()">Mensual</button>`:''}${y.admin?ir('admin','Usuarios y actividades'):y.area||y.gerente?ir('admin','Colaboradores'):''}${y.gerente||y.admin?ir('tareas','Asignar actividades'):''}<button onclick="salir()">Cerrar sesión</button></section>`;
   guardado('vista',vista);
   if(vista==='perfil'&&!y.area)h+=pendientes();
-  if(vista==='perfil')h+=`<section ${y.area?'hidden':''}><h2>Mi historial (desde ${esc(base())})</h2>${tabla(D.registros.filter(r=>r.usuario===y.usuario&&r.fecha>=base()).slice(-100))}</section>
+  if(vista==='perfil')h+=`<section ${y.area?'hidden':''}><h2>Mi historial (desde ${esc(base())})</h2>${historial(D.registros.filter(r=>r.usuario===y.usuario&&r.fecha>=base()).slice(-100))}</section>
 `;
   if(vista==='dash'){
     const rs=D.registros.filter(r=>r.fecha>=(base())&&(!hasta||r.fecha<=hasta)&&(!fs||r.sucursal===fs)&&(!fg||r.ga===fg));
