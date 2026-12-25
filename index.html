@@ -56,6 +56,10 @@ td:empty{display:none}td[data-l]::before{content:attr(data-l);font-weight:600;fo
 td>.pista{flex:1}
 }
 @media print{header #acc,#carga,.nav,.filtros,button{display:none!important}main{max-width:none;padding:0}section{overflow:visible}section div{max-height:none!important}tr{break-inside:avoid}body{font-size:11px;background:#fff}}
+.tareas{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+button.tarea{display:flex;flex-direction:column;align-items:flex-start;text-align:left;margin:0;background:#fff;color:var(--n);border:1px solid var(--l);border-left:6px solid var(--a)}
+button.tarea.ok{border-left-color:var(--v)}button.tarea.mal{border-left-color:var(--r)}
+.tarea small{color:var(--g);font-weight:400}.tarea span{font-size:.82rem}
 </style></head><body>
 <header>Aseo y orden de la farmacia<div id="acc"></div></header>
 <dialog id="dclave" aria-label="Cambiar contraseña"></dialog>
@@ -94,7 +98,7 @@ let ocupado=false;
 const base=()=>desde||new Date(Date.parse(D.hoy+'T12:00:00Z')-29*864e5).toISOString().slice(0,10);
 async function hacer(accion,d){
   if(ocupado)return;ocupado=true;document.body.style.cursor='wait';
-  try{D=await run('api',token,accion,{desde:vista==='mensual'&&mes&&D&&mes+'-01'<base()?mes+'-01':desde,hasta,...d});desfase=D.ahora?D.ahora-Date.now():0;if(accion==='registrar')capturas=[];if(accion==='clave')cerrarClave();ver();if(accion!=='datos')alert('Guardado');}
+  try{const r=await run('api',token,accion,{desde:vista==='mensual'&&D&&mesAnt(mes||D.hoy.slice(0,7))+'-01'<base()?mesAnt(mes||D.hoy.slice(0,7))+'-01':desde,hasta,...d});if(r.cambio)aplicar(r.cambio);else{D=r;desfase=r.ahora?r.ahora-Date.now():0;}if(accion==='registrar')capturas=[];if(accion==='clave')cerrarClave();ver();if(accion!=='datos')alert('Guardado');}
   catch(e){alert(e.message);if(e.message.startsWith('Sesión vencida'))salir();}
   ocupado=false;document.body.style.cursor='';
 }
@@ -102,11 +106,11 @@ async function entrar(){
   if(!$('carga').hidden)return;
   const u=v('u'),c=v('c');
   $('carga').hidden=false;
-  try{token=await run('login',u,c);await hacer('datos');}
+  try{token=await run('login',u,c);guardado('token',token);await hacer('datos');enviar();}
   catch(e){$('carga').hidden=true;alert(e.message);}
   $('carga').hidden=true;
 }
-function salir(){mes='';dia=filtroEstado='';capturas=[];cerrarCamara();cerrarClave();token=D=null;vista='perfil';fs=fg=desde=hasta=zg=tu='';ver();}
+function salir(){guardado('token','');guardado('vista','');mes='';dia=filtroEstado='';capturas=[];cerrarCamara();cerrarClave();token=D=null;vista='perfil';fs=fg=desde=hasta=zg=tu='';ver();}
 let capturas=[],desfase=0,flujo=null;
 // Hora de Honduras según el reloj del servidor, no el del teléfono
 const sello=()=>new Date(Date.now()+desfase).toLocaleString('es-HN',{timeZone:'America/Tegucigalpa',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
@@ -142,7 +146,12 @@ function pintarFotos(){
 }
 async function registrar(){
   if(!capturas.length)return alert('Tome al menos una foto para guardar el registro.');
-  await hacer('registrar',{act:v('act'),obs:v('obs'),fotos:capturas.map(u=>u.split(',')[1])});
+  if(!v('act'))return alert('Seleccione una actividad.');
+  const d={act:v('act'),obs:v('obs'),fotos:capturas.map(u=>u.split(',')[1]),uid:Date.now().toString(36)+Math.random().toString(36).slice(2,10),tomada:Date.now()+desfase};
+  try{cola([...cola(),{usuario:D.yo.usuario,d}]);}catch(e){return hacer('registrar',d);}
+  capturas=[];await enviar();
+  if(cola().some(p=>p.d.uid===d.uid))alert('Aún no se pudo enviar. Quedó guardado en este teléfono y se enviará después.');
+  else alert('Guardado');
 }
 async function foto(id){
   try{$('grande').src='data:image/jpeg;base64,'+await run('api',token,'foto',{id});$('visor').showModal();}
@@ -163,7 +172,7 @@ function restablecer(usuario){
 }
 const formClave=()=>'<input id="actual" type="password" placeholder="Contraseña actual" autocomplete="new-password"><input id="nueva" type="password" placeholder="Nueva contraseña" autocomplete="new-password">'+'<button onclick="cambiarClave()">Cambiar contraseña</button>';
 // Compara lo esperado según la frecuencia con lo registrado
-function cumplimiento(a0,b0){
+function cumplimiento(a0,b0,porAct){
   const dia=864e5,f=t=>new Date(t).toISOString().slice(0,10),t=s=>Date.parse(s+'T12:00:00Z');
   const ini=a0||base(),tope=b0||hasta,fin=tope&&tope<D.hoy?tope:D.hoy,periodos={Diaria:[],Semanal:[],Mensual:[]};
   for(let x=t(ini);x<=t(fin);x+=dia){
@@ -182,6 +191,7 @@ function cumplimiento(a0,b0){
     D.actividades.forEach(a=>(periodos[a.frecuencia]||[]).forEach(([p,q])=>{
       const l=(hechas[s+'|'+clave(a)]||[]).filter(r=>r.fecha>=p&&r.fecha<=q&&r.estado!=='No cumple');
       if(!D.inicios[s]||p<D.inicios[s])return;
+      if(porAct){const x=porAct[clave(a)]??=[0,0];x[1]++;if(!l.length)x[0]++;}
       esperadas++;if(l.length)registradas++;if(l.length)cumplidas++;
     }));
     const faltanHoy=D.actividades.filter(a=>a.frecuencia==='Diaria'&&!(hechas[s+'|'+clave(a)]||[]).some(r=>r.fecha===D.hoy&&r.estado!=='No cumple')).map(clave);
@@ -236,7 +246,7 @@ function controlDiario(){
 }
 let mes='';
 function verMes(){
-  const i=(mes||D.hoy.slice(0,7))+'-01';
+  const i=mesAnt(mes||D.hoy.slice(0,7))+'-01';
   if(i<D.desde)hacer('datos');else ver();
 }
 function panelMensual(){
@@ -258,7 +268,8 @@ function panelMensual(){
   }).filter(x=>x.n||x.u.activo==='SI').sort((a,b)=>a.dias-b.dias||a.n-b.n);
   const kpi=(n,t,col)=>`<div class="kpi" style="--c:var(${col})"><b>${n}</b>${t}</div>`;
   const e=suma('esperadas');
-  return `<section class="filtros">Mes <input type="month" value="${m}" max="${D.hoy.slice(0,7)}" onchange="mes=this.value;verMes()">${y.admin||y.area?lista('fsm',D.sucursales,fs,'Todas las sucursales','onchange="fs=this.value;ver()"'):''}<button onclick="window.print()">Imprimir o guardar PDF</button></section>
+  return `<section class="filtros">Mes <input type="month" value="${m}" max="${D.hoy.slice(0,7)}" onchange="mes=this.value;verMes()">${y.admin||y.area?lista('fsm',D.sucursales,fs,'Todas las sucursales','onchange="fs=this.value;ver()"'):''}<button onclick="window.print()">Imprimir o guardar PDF</button><button onclick="exportar()">Exportar a Excel (CSV)</button></section>
+${tendencias(m)}
 <div class="kpis">${kpi(e?porc(suma('cumplidas'),e)+'%':'—','Cumplimiento del mes','--v')}${kpi(suma('cumplidas')+'/'+e,'Hechas de esperadas','--t')}${kpi(rs.length,'Registros','--n')}${y.asistente?'':kpi(rs.filter(r=>!r.verificado).length,'Sin verificar','--a')}</div>
 <section><h2>Actividades diarias, día por día</h2><div style="display:flex;gap:2px;align-items:flex-end;height:120px;min-width:460px">${columnas}</div></section>
 <section><h2>Sucursales en ${esc(m)}</h2><table><tr><th>Sucursal</th><th>Cumplimiento</th><th>%</th><th>Hechas de esperadas</th></tr>${c.slice().sort(peor).map(x=>{const p=porc(x.cumplidas,x.esperadas);return `<tr><td>${esc(x.s)}</td><td style="width:35%">${barra(p)}</td><td><b>${x.esperadas?p+'%':'—'}</b></td><td>${x.cumplidas} de ${x.esperadas}</td></tr>`;}).join('')}</table></section>
@@ -270,7 +281,9 @@ function contar(el){
 }
 const clave=a=>a.area+': '+a.actividad;
 function rechazar(id){
-  const rechazo=prompt('¿Por qué no cumple?');
+  const m=['La foto no muestra el área','Limpieza incompleta','Desorden','Producto vencido o mal ubicado'];
+  const n=prompt('Motivo (número):\n'+m.map((x,i)=>i+1+'. '+x).join('\n'));
+  const rechazo=m[n-1];
   if(rechazo)hacer('verificar',{id,rechazo});
 }
 function tabla(rs){
@@ -284,6 +297,8 @@ function ver(){
   if(y.debeCambiar){app.innerHTML=`<section><h2>Cambie la contraseña inicial para continuar</h2>${formClave()}<button onclick="salir()">Cerrar sesión</button></section>`;return;}
   const ir=(k,t)=>`<button class="${vista===k?'activo':''}" onclick="vista='${k}';ver()">${t}</button>`;
   let h=`<section class="nav"><div class="quien"><b>${esc(y.nombre)}</b> (${esc(y.cargo)}) ${esc(y.sucursal)}${y.ga?' | GA: '+esc(y.ga):''}</div>${ir('perfil','Mi perfil')}${y.admin||y.gerente||y.area||y.asistente?ir('dash','Dashboard')+ir('diario','Control diario')+`<button class="${vista==='mensual'?'activo':''}" onclick="vista='mensual';verMes()">Mensual</button>`:''}${y.admin?ir('admin','Usuarios y actividades'):y.area||y.gerente?ir('admin','Colaboradores'):''}${y.gerente||y.admin?ir('tareas','Asignar actividades'):''}<button onclick="salir()">Cerrar sesión</button></section>`;
+  guardado('vista',vista);
+  if(vista==='perfil'&&!y.area)h+=pendientes();
   if(vista==='perfil')h+=`<section ${y.area?'hidden':''}><h2>Registrar actividad</h2><select id="act"><option value="">Seleccione una actividad</option>${D.actividades.map((a,i)=>!y.tareas||y.tareas.split('\n').includes(clave(a))?`<option value="${i}">${esc(clave(a))} (${esc(a.frecuencia)})</option>`:'').join('')}</select>${inp('obs','Observaciones')}<br><button onclick="abrirCamara()">Tomar foto (obligatoria, máx. 3)</button><div id="minis"></div><button onclick="registrar()">Guardar registro</button></section>
 <section ${y.area?'hidden':''}><h2>Mi historial (desde ${esc(base())})</h2>${tabla(D.registros.filter(r=>r.usuario===y.usuario&&r.fecha>=base()).slice(-100))}</section>
 `;
@@ -313,5 +328,72 @@ ${rs.length?`<div class="dos">${grupo('nombre','Quién realizó el aseo')}${grup
   ordenar();
   pintarFotos();
 }
+// Sesión, envíos sin conexión, pendientes y análisis
+const guardado=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k);}catch(e){}};
+const cola=l=>{if(l)localStorage.setItem('cola',JSON.stringify(l));else try{return JSON.parse(localStorage.getItem('cola'))||[];}catch(e){return [];}};
+function aplicar(r){
+  const i=D.registros.findIndex(x=>x.id===r.id);
+  if(i<0)D.registros.push(r);else D.registros[i]=r;
+  D.inicios[r.sucursal]??=r.fecha;
+}
+let enviando=false;
+async function enviar(){
+  if(enviando||!D)return;enviando=true;
+  const mios=cola().filter(p=>p.usuario===D.yo.usuario);
+  for(const p of mios){
+    try{aplicar((await run('api',token,'registrar',p.d)).cambio);}
+    catch(e){
+      if(!/Seleccione|admite|asignaciones|al menos|demasiado grande|asigne/.test(e.message))break; // se conserva para reintentar
+      alert('No se pudo enviar un registro pendiente: '+e.message);
+    }
+    cola(cola().filter(x=>x.d.uid!==p.d.uid));
+  }
+  enviando=false;if(mios.length&&D)ver();
+}
+addEventListener('online',enviar);
+setInterval(()=>{if(D&&cola().length)enviar();},60000);
+function elegir(i){
+  if(v('act')!==String(i)){capturas=[];pintarFotos();}
+  $('act').value=i;abrirCamara();
+}
+function pendientes(){
+  const y=D.yo,h=D.hoy,d=new Date(h+'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+  const desdeDe={Diaria:h,Semanal:d.toISOString().slice(0,10),Mensual:h.slice(0,8)+'01'};
+  const t=D.actividades.map((a,i)=>{
+    if(y.tareas&&!y.tareas.split('\n').includes(clave(a)))return '';
+    const l=D.registros.filter(r=>r.sucursal===y.sucursal&&clave(r)===clave(a)&&r.fecha>=desdeDe[a.frecuencia]);
+    const e=l.some(r=>r.estado!=='No cumple')?['Hecha','ok']:l.length?['Rechazada, repetir','mal']:['Pendiente','pen'];
+    return {e,h:`<button class="tarea ${e[1]}" onclick="elegir(${i})"><b>${esc(a.actividad)}</b><small>${esc(a.area)} (${esc(a.frecuencia)})</small><span>${e[0]}</span></button>`};
+  }).filter(Boolean);
+  const n=c=>t.filter(x=>x.e[1]===c).length,q=cola().filter(p=>p.usuario===y.usuario).length;
+  return `<section><h2>Mis pendientes de hoy</h2><p>${n('pen')} pendientes, ${n('mal')} rechazadas, ${n('ok')} hechas.${q?` <b>${q} por enviar.</b>`:''}</p><div class="tareas">${t.sort((a,b)=>['mal','pen','ok'].indexOf(a.e[1])-['mal','pen','ok'].indexOf(b.e[1])).map(x=>x.h).join('')}</div></section>`;
+}
+const mesAnt=m=>new Date(Date.parse(m+'-01T12:00:00Z')-864e5).toISOString().slice(0,7);
+const finMes=m=>m+'-'+new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate();
+function tendencias(m){
+  const pct=l=>{const e=l.reduce((n,x)=>n+x.esperadas,0);return e?porc(l.reduce((n,x)=>n+x.cumplidas,0),e):null;};
+  const acts={},act=cumplimiento(m+'-01',finMes(m),acts),a=mesAnt(m),ant=a+'-01'>=D.desde?pct(cumplimiento(a+'-01',finMes(a))):null;
+  const dom=new Date(Date.parse(D.hoy+'T12:00:00Z'));
+  dom.setUTCDate(dom.getUTCDate()-(dom.getUTCDay()||7));
+  const lun=new Date(dom-6*864e5),g={};
+  cumplimiento(lun.toISOString().slice(0,10),dom.toISOString().slice(0,10)).forEach(x=>(g[x.ga]??=[]).push(x));
+  const motivos={};
+  D.registros.filter(r=>r.estado==='No cumple'&&r.fecha.startsWith(m)&&(!fs||r.sucursal===fs)).forEach(r=>{const k=r.observaciones.split('Motivo: ').pop();motivos[k]=(motivos[k]||0)+1;});
+  const tab=(t,f)=>`<section><h2>${t}</h2><table>${f.map(([k,x])=>`<tr><td>${esc(k)}</td><td><b>${x}</b></td></tr>`).join('')||'<tr><td>Sin datos</td></tr>'}</table></section>`;
+  const actual=pct(act);
+  return `<section><h2>Frente al mes anterior</h2>${actual===null||ant===null?'Aún no hay datos para comparar.':`${actual}% ahora y ${ant}% en ${a} (${actual>=ant?'+':''}${actual-ant} puntos).`}</section><div class="dos">${tab('Ranking por GA, última semana',Object.entries(g).map(([k,l])=>[k,pct(l)]).filter(x=>x[1]!==null).sort((a,b)=>b[1]-a[1]).map(([k,p])=>[k,p+'%']))}${tab('Actividades más incumplidas',Object.entries(acts).map(([k,x])=>[k,porc(x[0],x[1])]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,p])=>[k,p+'% sin cumplir']))}${tab('Motivos de rechazo',Object.entries(motivos).sort((a,b)=>b[1]-a[1]))}</div>`;
+}
+function exportar(){
+  const m=mes||D.hoy.slice(0,7),k=['fecha','hora','sucursal','ga','nombre','area','actividad','estado','verificado','observaciones'];
+  const c=x=>'"'+String(x||'').replace(/^[=+\-@]/,' $&').replace(/"/g,'""')+'"';
+  const t=[k,...D.registros.filter(r=>r.fecha.startsWith(m)&&(!fs||r.sucursal===fs)).map(r=>k.map(n=>r[n]))].map(f=>f.map(c).join(',')).join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='aseo_'+m+'.csv';a.click();
+}
 ver();
+if(guardado('token')){
+  token=guardado('token');vista=guardado('vista')||'perfil';$('carga').hidden=false;
+  hacer('datos').then(()=>{$('carga').hidden=true;if(D){if(vista==='mensual')verMes();enviar();}});
+}
 </script></body></html>
