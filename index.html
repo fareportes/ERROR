@@ -61,6 +61,10 @@ button.tarea{display:flex;flex-direction:column;align-items:flex-start;text-alig
 button.tarea.ok{border-left-color:var(--v)}button.tarea.mal{border-left-color:var(--r)}
 .tarea small{color:var(--g);font-weight:400}.tarea span{font-size:.82rem}
 #reg{width:min(440px,94vw)}#reg input,#reg button{display:block;width:100%;margin:8px 0}#minis img{margin-right:4px}
+.globo{position:fixed;bottom:-90px;width:42px;height:54px;border-radius:50%;pointer-events:none;animation:subir 3.2s ease-in forwards}
+.globo::after{content:"";position:absolute;top:100%;left:50%;width:1px;height:34px;background:#ffffffaa}
+@keyframes subir{to{transform:translateY(calc(-100vh - 180px))}}
+@media (prefers-reduced-motion:reduce){.globo{display:none}}
 </style></head><body>
 <header>Aseo y orden de la farmacia<div id="acc"></div></header>
 <dialog id="dclave" aria-label="Cambiar contraseña"></dialog>
@@ -360,6 +364,12 @@ function elegir(i){
   $('reg').innerHTML=`<h2>${esc(clave(a))}</h2><input id="act" type="hidden" value="${i}"><input id="obs" placeholder="Observaciones (opcional)"><div id="minis"></div><button id="btnFoto" onclick="abrirCamara()"></button><button onclick="registrar()">Guardar registro</button><button class="no" onclick="cerrarRegistro()">Cancelar</button>`;
   pintarFotos();$('reg').showModal();
 }
+function festejo(i){
+  const col=['#c23b4c','#14935f','#e8a21d','#2f7fd1','#8b5cc7'];
+  const globos=Array.from({length:14},(_,n)=>`<i class="globo" aria-hidden="true" style="left:${n*7+2}%;background:${col[n%5]};animation-delay:${(n*5%14)/10}s"></i>`).join('');
+  $('reg').innerHTML=`${globos}<h2>¡Tarea hecha! 🎉</h2><p>${esc(clave(D.actividades[i]))}</p><button onclick="cerrarRegistro()">Cerrar</button>`;
+  $('reg').showModal();
+}
 function cerrarRegistro(){$('reg').close();}
 function pendientes(){
   const y=D.yo,h=D.hoy,d=new Date(h+'T12:00:00Z');
@@ -369,7 +379,7 @@ function pendientes(){
     if(y.tareas&&!y.tareas.split('\n').includes(clave(a)))return '';
     const l=D.registros.filter(r=>r.sucursal===y.sucursal&&clave(r)===clave(a)&&r.fecha>=desdeDe[a.frecuencia]);
     const e=l.some(r=>r.estado!=='No cumple')?['Hecha','ok']:l.length?['Rechazada, repetir','mal']:['Pendiente','pen'];
-    return {e,h:`<button class="tarea ${e[1]}" onclick="elegir(${i})"><b>${esc(a.actividad)}</b><small>${esc(a.area)} (${esc(a.frecuencia)})</small><span>${e[0]}</span></button>`};
+    return {e,h:`<button class="tarea ${e[1]}" onclick="${e[1]==='ok'?'festejo':'elegir'}(${i})"><b>${esc(a.actividad)}</b><small>${esc(a.area)} (${esc(a.frecuencia)})</small><span>${e[0]}</span></button>`};
   }).filter(Boolean);
   const n=c=>t.filter(x=>x.e[1]===c).length,q=cola().filter(p=>p.usuario===y.usuario).length;
   return `<section><h2>Mis pendientes de hoy</h2><p>${n('pen')} pendientes, ${n('mal')} rechazadas, ${n('ok')} hechas.${q?` <b>${q} por enviar.</b>`:''}</p><div class="tareas">${t.sort((a,b)=>['mal','pen','ok'].indexOf(a.e[1])-['mal','pen','ok'].indexOf(b.e[1])).map(x=>x.h).join('')}</div></section>`;
