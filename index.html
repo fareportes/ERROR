@@ -25,7 +25,7 @@ td{padding:6px 10px;border-bottom:1px solid #edf4f2;vertical-align:top}
 td button{padding:3px 10px;font-size:.85rem}
 tr:hover td{background:#f7fcfa}
 .chip{display:inline-block;padding:2px 10px;margin:2px;border-radius:20px;font-size:.82rem;font-weight:600}
-.pen{background:#fff2da;color:#7d500a}
+.pen{background:#fff2da;color:#7d500a}.ok{background:#dcf3e7;color:#0d6446}.mal{background:#fde4e6;color:#9b2331}
 .kpis{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .kpi{display:flex;align-items:center;gap:12px;background:#fff!important;border:1px solid var(--l);border-radius:40px;padding:4px 20px 4px 4px;font-weight:600}
 .kpi b{min-width:48px;height:40px;display:grid;place-items:center;border-radius:40px;color:#fff;background:var(--c);font:700 1.2rem "Bricolage Grotesque",sans-serif}
@@ -119,7 +119,7 @@ async function entrar(){
   catch(e){$('carga').hidden=true;alert(e.message);}
   $('carga').hidden=true;
 }
-function salir(){capturas=[];cerrarCamara();cerrarClave();token=D=null;vista='perfil';fs=fg=desde=hasta=zg=tu='';ver();}
+function salir(){mes='';dia=filtroEstado='';capturas=[];cerrarCamara();cerrarClave();token=D=null;vista='perfil';fs=fg=desde=hasta=zg=tu='';ver();}
 let capturas=[],desfase=0,flujo=null;
 // Hora de Honduras según el reloj del servidor, no el del teléfono
 const sello=()=>new Date(Date.now()+desfase).toLocaleString('es-HN',{timeZone:'America/Tegucigalpa',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
@@ -175,9 +175,9 @@ function restablecer(usuario){
 }
 const formClave=()=>'<input id="actual" type="password" placeholder="Contraseña actual" autocomplete="new-password"><input id="nueva" type="password" placeholder="Nueva contraseña" autocomplete="new-password">'+'<button onclick="cambiarClave()">Cambiar contraseña</button>';
 // Compara lo esperado según la frecuencia con lo registrado
-function cumplimiento(){
+function cumplimiento(a0,b0){
   const dia=864e5,f=t=>new Date(t).toISOString().slice(0,10),t=s=>Date.parse(s+'T12:00:00Z');
-  const ini=desde||D.desde,fin=hasta&&hasta<D.hoy?hasta:D.hoy,periodos={Diaria:[],Semanal:[],Mensual:[]};
+  const ini=a0||desde||D.desde,tope=b0||hasta,fin=tope&&tope<D.hoy?tope:D.hoy,periodos={Diaria:[],Semanal:[],Mensual:[]};
   for(let x=t(ini);x<=t(fin);x+=dia){
     const s=f(x),n=new Date(x).getUTCDay(),manana=f(x+dia);
     if(s>=D.hoy)break;
@@ -221,6 +221,59 @@ function ordenar(){
     });
   });
 }
+let dia='',filtroEstado='';
+function controlDiario(){
+  const y=D.yo,f=dia||D.hoy,delDia=D.registros.filter(r=>r.fecha===f);
+  const filas=D.usuarios.filter(u=>u.activo==='SI'&&u.rol!=='admin'&&u.rol!=='Gerente de Area'&&(!fs||u.sucursal===fs)).map(u=>{
+    const mias=delDia.filter(r=>r.usuario===u.usuario),hechas=new Set(mias.map(clave));
+    const asignadas=u.tareas?u.tareas.split('\n'):[];
+    const debe=D.actividades.filter(a=>a.frecuencia==='Diaria'&&asignadas.includes(clave(a))).map(clave);
+    const faltan=debe.filter(k=>!hechas.has(k)),listas=debe.length-faltan.length;
+    let estado;
+    if(debe.length)estado=!faltan.length?'Cumplió':listas?'Parcial':'No cumplió';
+    else if(mias.length)estado='Cumplió';
+    else if(!asignadas.length&&u.rol!=='Gerente Sucursal')estado='No cumplió';
+    else return null;
+    return {u,estado,faltan,avance:debe.length?listas+' de '+debe.length:mias.length+' registradas',asignadas:asignadas.length};
+  }).filter(Boolean);
+  const orden={'No cumplió':0,Parcial:1,'Cumplió':2},clase={'No cumplió':'mal',Parcial:'pen','Cumplió':'ok'};
+  filas.sort((a,b)=>orden[a.estado]-orden[b.estado]||a.u.sucursal.localeCompare(b.u.sucursal)||a.u.nombre.localeCompare(b.u.nombre));
+  const ver_=filas.filter(x=>!filtroEstado||x.estado===filtroEstado);
+  const kpi=(t,e,c)=>`<div class="kpi" style="--c:var(${c})"><b>${filas.filter(x=>x.estado===e).length}</b>${t}</div>`;
+  return `<section class="filtros">Día <input type="date" value="${f}" min="${D.desde}" max="${D.hoy}" onchange="dia=this.value;ver()">${y.admin||y.area?lista('fsd',D.sucursales,fs,'Todas las sucursales','onchange="fs=this.value;ver()"'):''}${lista('fe',['No cumplió','Parcial','Cumplió'],filtroEstado,'Todos los estados','onchange="filtroEstado=this.value;ver()"')}<button onclick="window.print()">Imprimir o guardar PDF</button></section>
+<div class="kpis">${kpi('Cumplieron','Cumplió','--v')}${kpi('Parcial','Parcial','--a')}${kpi('No cumplieron','No cumplió','--r')}</div>
+<section><h2>Control del ${esc(f)}${f===D.hoy?' (en curso)':''}</h2>${ver_.length?`<table><tr><th>Sucursal</th><th>Colaborador</th><th>Estado</th><th>Avance</th><th>Le falta</th></tr>${ver_.map(x=>`<tr><td>${esc(x.u.sucursal)}</td><td>${esc(x.u.nombre)}</td><td><span class="chip ${clase[x.estado]}">${x.estado}</span></td><td>${x.avance}</td><td>${x.faltan.map(k=>`<span class="chip pen">${esc(k)}</span>`).join('')||(x.estado==='No cumplió'?'Sin registros':'Nada')}</td></tr>`).join('')}</table>`:'No hay colaboradores con estos filtros.'}</section>`;
+}
+let mes='';
+function verMes(){
+  const i=(mes||D.hoy.slice(0,7))+'-01';
+  if(i<D.desde){desde=i;hacer('datos');}else ver();
+}
+function panelMensual(){
+  const y=D.yo,m=mes||D.hoy.slice(0,7),ini=m+'-01',[an,me]=m.split('-').map(Number),dias=new Date(Date.UTC(an,me,0)).getUTCDate(),fin=m+'-'+dias;
+  const c=cumplimiento(ini,fin),sucs=new Set(c.map(x=>x.s)),suma=k=>c.reduce((n,x)=>n+x[k],0);
+  const rs=D.registros.filter(r=>r.fecha>=ini&&r.fecha<=fin&&sucs.has(r.sucursal));
+  const diarias=D.actividades.filter(a=>a.frecuencia==='Diaria').map(clave);
+  const columnas=Array.from({length:dias},(_,i)=>{
+    const f=m+'-'+String(i+1).padStart(2,'0');
+    const n=new Set(rs.filter(r=>r.fecha===f&&diarias.includes(clave(r))).map(r=>r.sucursal+'|'+clave(r))).size;
+    const p=porc(n,diarias.length*sucs.size);
+    return `<div title="${f}: ${p}%" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:9px"><div style="height:${p}px;border-radius:4px 4px 0 0;background:var(${p>=90?'--v':p>=70?'--a':'--r'})"></div>${i+1}</div>`;
+  }).join('');
+  const personas=D.usuarios.filter(u=>u.rol!=='admin'&&u.rol!=='Gerente de Area'&&sucs.has(u.sucursal)).map(u=>{
+    const mias=rs.filter(r=>r.usuario===u.usuario),asignadas=u.tareas?u.tareas.split('\n'):[],debe=diarias.filter(k=>asignadas.includes(k));
+    const fechas=[...new Set(mias.map(r=>r.fecha))];
+    const completos=fechas.filter(f=>debe.every(k=>mias.some(r=>r.fecha===f&&clave(r)===k))).length;
+    return {u,n:mias.length,dias:fechas.length,completos:debe.length?completos:'Sin asignación'};
+  }).filter(x=>x.n||x.u.activo==='SI').sort((a,b)=>a.dias-b.dias||a.n-b.n);
+  const kpi=(n,t,col)=>`<div class="kpi" style="--c:var(${col})"><b>${n}</b>${t}</div>`;
+  const e=suma('esperadas');
+  return `<section class="filtros">Mes <input type="month" value="${m}" max="${D.hoy.slice(0,7)}" onchange="mes=this.value;verMes()">${y.admin||y.area?lista('fsm',D.sucursales,fs,'Todas las sucursales','onchange="fs=this.value;ver()"'):''}<button onclick="window.print()">Imprimir o guardar PDF</button></section>
+<div class="kpis">${kpi(e?porc(suma('cumplidas'),e)+'%':'—','Cumplimiento del mes','--v')}${kpi(suma('cumplidas')+'/'+e,'Hechas de esperadas','--t')}${kpi(rs.length,'Registros','--n')}${y.asistente?'':kpi(rs.filter(r=>!r.verificado).length,'Sin verificar','--a')}</div>
+<section><h2>Actividades diarias, día por día</h2><div style="display:flex;gap:2px;align-items:flex-end;height:120px;min-width:460px">${columnas}</div></section>
+<section><h2>Sucursales en ${esc(m)}</h2><table><tr><th>Sucursal</th><th>Cumplimiento</th><th>%</th><th>Hechas de esperadas</th></tr>${c.slice().sort((a,b)=>porc(a.cumplidas,a.esperadas)-porc(b.cumplidas,b.esperadas)).map(x=>{const p=porc(x.cumplidas,x.esperadas);return `<tr><td>${esc(x.s)}</td><td style="width:35%">${barra(p)}</td><td><b>${x.esperadas?p+'%':'—'}</b></td><td>${x.cumplidas} de ${x.esperadas}</td></tr>`;}).join('')}</table></section>
+<section><h2>Colaboradores en ${esc(m)}</h2><table><tr><th>Colaborador</th><th>Sucursal</th><th>Días con registro</th><th>Días que completó lo asignado</th><th>Registros</th></tr>${personas.map(x=>`<tr><td>${esc(x.u.nombre)}</td><td>${esc(x.u.sucursal)}</td><td>${x.dias}</td><td>${x.completos}</td><td>${x.n}</td></tr>`).join('')}</table></section>`;
+}
 function contar(el){
   if(marcadas().length>12){el.checked=false;alert('Máximo 12 sucursales por GA.');}
   $('cuenta').textContent=marcadas().length;
@@ -236,7 +289,7 @@ function ver(){
   const y=D.yo;
   if(y.debeCambiar){app.innerHTML=`<section><h2>Cambie la contraseña inicial para continuar</h2>${formClave()}<button onclick="salir()">Cerrar sesión</button></section>`;return;}
   const ir=(k,t)=>`<button class="${vista===k?'activo':''}" onclick="vista='${k}';ver()">${t}</button>`;
-  let h=`<section class="nav"><div class="quien"><b>${esc(y.nombre)}</b> (${esc(y.cargo)}) ${esc(y.sucursal)}${y.ga?' | GA: '+esc(y.ga):''}</div>${ir('perfil','Mi perfil')}${y.admin||y.gerente||y.area||y.asistente?ir('dash','Dashboard'):''}${y.admin?ir('admin','Usuarios y actividades'):y.area||y.gerente?ir('admin','Colaboradores'):''}${y.gerente||y.admin?ir('tareas','Asignar actividades'):''}<button onclick="salir()">Cerrar sesión</button></section>`;
+  let h=`<section class="nav"><div class="quien"><b>${esc(y.nombre)}</b> (${esc(y.cargo)}) ${esc(y.sucursal)}${y.ga?' | GA: '+esc(y.ga):''}</div>${ir('perfil','Mi perfil')}${y.admin||y.gerente||y.area||y.asistente?ir('dash','Dashboard')+ir('diario','Control diario')+`<button class="${vista==='mensual'?'activo':''}" onclick="vista='mensual';verMes()">Mensual</button>`:''}${y.admin?ir('admin','Usuarios y actividades'):y.area||y.gerente?ir('admin','Colaboradores'):''}${y.gerente||y.admin?ir('tareas','Asignar actividades'):''}<button onclick="salir()">Cerrar sesión</button></section>`;
   if(vista==='perfil')h+=`<section ${y.area?'hidden':''}><h2>Registrar actividad</h2><select id="act"><option value="">Seleccione una actividad</option>${D.actividades.map((a,i)=>!y.tareas||y.tareas.split('\n').includes(clave(a))?`<option value="${i}">${esc(clave(a))} (${esc(a.frecuencia)})</option>`:'').join('')}</select>${inp('obs','Observaciones')}<br><button onclick="abrirCamara()">Tomar foto (máx. 3)</button><div id="minis"></div><button onclick="registrar()">Guardar registro</button></section>
 <section ${y.area?'hidden':''}><h2>Mi historial (desde ${esc(D.desde)})</h2>${tabla(D.registros.filter(r=>r.usuario===y.usuario&&r.fecha>=D.desde).slice(-100))}</section>
 `;
@@ -260,6 +313,8 @@ ${rs.length?`<div class="dos">${grupo('nombre','Quién realizó el aseo')}${grup
     const u=D.usuarios.find(u=>u.usuario===tu&&u.rol!=='admin'&&(y.admin||(u.sucursal===y.sucursal&&u.rol!=='Gerente Sucursal'))),m=u&&u.tareas?u.tareas.split('\n'):[];
     h+=`<section><h2>Actividades por colaborador</h2><select onchange="tu=this.value;ver()"><option value="">Seleccione un colaborador</option>${D.usuarios.filter(x=>x.rol!=='admin'&&x.rol!=='Gerente de Area'&&x.activo==='SI'&&(y.admin||(x.sucursal===y.sucursal&&x.rol!=='Gerente Sucursal'))).map(x=>`<option value="${esc(x.usuario)}" ${x.usuario===tu?'selected':''}>${esc(x.sucursal)} | ${esc(x.nombre)} (${esc(x.rol)}, usuario ${esc(x.usuario)})</option>`).join('')}</select>${u?`${D.actividades.map(a=>`<label style="display:block"><input type="checkbox" name="t" value="${esc(clave(a))}" ${m.includes(clave(a))?'checked':''}> ${esc(clave(a))} (${esc(a.frecuencia)})</label>`).join('')}<p>Sin ninguna marcada, podrá registrar todas las actividades.</p><button onclick="hacer('tareas',{usuario:tu,lista:[...document.querySelectorAll('[name=t]:checked')].map(x=>x.value)})">Guardar actividades</button>`:''}</section>`;
   }
+  if(vista==='diario')h+=controlDiario();
+  if(vista==='mensual')h+=panelMensual();
   app.innerHTML=h;
   ordenar();
   pintarFotos();
