@@ -51,6 +51,25 @@ dialog::backdrop{background:#12332e99}
 @keyframes polvo{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(8px)}}
 @media (prefers-reduced-motion:reduce){.escoba,.polvo{animation-duration:2.4s}}
 @media print{#acc,#carga{display:none!important}main{max-width:none;padding:0}.nav,.filtros,button{display:none!important}section{overflow:visible}section div{max-height:none!important}tr{break-inside:avoid}body{font-size:11px;background:#fff}}
+@media screen and (max-width:1024px){
+.dos{grid-template-columns:1fr}
+.nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;align-items:center}
+.nav>button{margin:0;min-height:42px}
+.quien{grid-column:1/-1}
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;align-items:center}
+.filtros input,.filtros select,.filtros button{width:100%;margin:0}
+input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+}
+@media screen and (max-width:720px){
+header{flex-wrap:wrap}#acc{width:100%;margin:0;gap:6px}#acc button{flex:1;margin:0}
+table,tbody,tr,td{display:block;width:100%}
+tr.cab{display:none}
+tr{border:1px solid var(--l);border-radius:12px;margin-bottom:8px;padding:6px 10px;background:#fff}
+td{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;padding:5px 0;width:100%!important;overflow-wrap:anywhere}
+td:last-child{border:0}td:empty{display:none}
+td[data-l]::before{content:attr(data-l);font-weight:600;font-size:.8rem;color:#52766d}
+td>.pista{flex:1}td select{flex:1;min-width:0}
+}
 </style></head><body>
 <header>Aseo y orden de la farmacia<div id="acc"></div></header>
 <dialog id="dclave" aria-label="Cambiar contraseña"></dialog>
@@ -192,6 +211,16 @@ function panelReal(){
 <div class="dos">${tab('Por sucursal, de menor a mayor',c.slice().sort((a,b)=>porc(a.cumplidas,a.esperadas)-porc(b.cumplidas,b.esperadas)).map(x=>fila(x.s,[x])).join(''))}${tab('Por GA',Object.entries(g).map(([n,l])=>fila(n,l)).join(''))}</div>
 <section><h2>Pendientes de hoy (${esc(D.hoy)})</h2><p>${nada.length} sucursales sin ningún registro${nada.length?': '+nada.map(x=>esc(x.s)).join(', '):''}.</p>${pend.length?`<div style="max-height:300px;overflow:auto"><table><tr><th>Sucursal</th><th>Actividades diarias que faltan</th></tr>${pend.map(x=>`<tr><td>${esc(x.s)}</td><td>${x.faltanHoy.map(a=>`<span class="chip pen">${esc(a)}</span>`).join('')}</td></tr>`).join('')}</table></div>`:'Todas las actividades diarias están registradas.'}</section>`;
 }
+// Pone a cada celda el título de su columna para mostrarlo en teléfonos
+function ordenar(){
+  document.querySelectorAll('#app table').forEach(t=>{
+    const titulos=[...t.querySelectorAll('th')].map(x=>x.textContent);
+    [...t.rows].forEach(f=>{
+      if(f.querySelector('th'))f.classList.add('cab');
+      else[...f.cells].forEach((c,i)=>{if(titulos[i])c.dataset.l=titulos[i];});
+    });
+  });
+}
 function contar(el){
   if(marcadas().length>12){el.checked=false;alert('Máximo 12 sucursales por GA.');}
   $('cuenta').textContent=marcadas().length;
@@ -207,7 +236,7 @@ function ver(){
   const y=D.yo;
   if(y.debeCambiar){app.innerHTML=`<section><h2>Cambie la contraseña inicial para continuar</h2>${formClave()}<button onclick="salir()">Cerrar sesión</button></section>`;return;}
   const ir=(k,t)=>`<button class="${vista===k?'activo':''}" onclick="vista='${k}';ver()">${t}</button>`;
-  let h=`<section class="nav"><b>${esc(y.nombre)}</b> (${esc(y.cargo)}) ${esc(y.sucursal)}${y.ga?' | GA: '+esc(y.ga):''}<br>${ir('perfil','Mi perfil')}${y.admin||y.gerente||y.area?ir('dash','Dashboard'):''}${y.admin?ir('admin','Usuarios y actividades'):y.area||y.gerente?ir('admin','Colaboradores'):''}${y.gerente||y.admin?ir('tareas','Asignar actividades'):''}<button onclick="salir()">Cerrar sesión</button></section>`;
+  let h=`<section class="nav"><div class="quien"><b>${esc(y.nombre)}</b> (${esc(y.cargo)}) ${esc(y.sucursal)}${y.ga?' | GA: '+esc(y.ga):''}</div>${ir('perfil','Mi perfil')}${y.admin||y.gerente||y.area?ir('dash','Dashboard'):''}${y.admin?ir('admin','Usuarios y actividades'):y.area||y.gerente?ir('admin','Colaboradores'):''}${y.gerente||y.admin?ir('tareas','Asignar actividades'):''}<button onclick="salir()">Cerrar sesión</button></section>`;
   if(vista==='perfil')h+=`<section ${y.area?'hidden':''}><h2>Registrar actividad</h2><select id="act"><option value="">Seleccione una actividad</option>${D.actividades.map((a,i)=>!y.tareas||y.tareas.split('\n').includes(clave(a))?`<option value="${i}">${esc(clave(a))} (${esc(a.frecuencia)})</option>`:'').join('')}</select>${inp('obs','Observaciones')}<br><button onclick="abrirCamara()">Tomar foto (máx. 3)</button><div id="minis"></div><button onclick="registrar()">Guardar registro</button></section>
 <section ${y.area?'hidden':''}><h2>Mi historial (desde ${esc(D.desde)})</h2>${tabla(D.registros.filter(r=>r.usuario===y.usuario&&r.fecha>=D.desde).slice(-100))}</section>
 `;
@@ -232,6 +261,7 @@ ${rs.length?`<div class="dos">${grupo('nombre','Quién realizó el aseo')}${grup
     h+=`<section><h2>Actividades por colaborador</h2><select onchange="tu=this.value;ver()"><option value="">Seleccione un colaborador</option>${D.usuarios.filter(x=>x.rol!=='admin'&&x.rol!=='Gerente de Area'&&x.activo==='SI'&&(y.admin||(x.sucursal===y.sucursal&&x.rol!=='Gerente Sucursal'))).map(x=>`<option value="${esc(x.usuario)}" ${x.usuario===tu?'selected':''}>${esc(x.sucursal)} | ${esc(x.nombre)} (${esc(x.rol)}, usuario ${esc(x.usuario)})</option>`).join('')}</select>${u?`${D.actividades.map(a=>`<label style="display:block"><input type="checkbox" name="t" value="${esc(clave(a))}" ${m.includes(clave(a))?'checked':''}> ${esc(clave(a))} (${esc(a.frecuencia)})</label>`).join('')}<p>Sin ninguna marcada, podrá registrar todas las actividades.</p><button onclick="hacer('tareas',{usuario:tu,lista:[...document.querySelectorAll('[name=t]:checked')].map(x=>x.value)})">Guardar actividades</button>`:''}</section>`;
   }
   app.innerHTML=h;
+  ordenar();
   pintarFotos();
 }
 ver();
