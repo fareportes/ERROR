@@ -1,41 +1,75 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aseo y orden - Farmacia</title>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--n:#102a43;--t:#0b7a75;--v:#1e8e5a;--r:#c93c4a;--a:#b7791f;--l:#dde5ee}
+:root{--n:#12332e;--t:#08795f;--v:#149c70;--r:#d14d5a;--a:#c27a12;--l:#d9e8e3;--m:#e7f5ef}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;font:16px/1.45 "Source Sans 3","Segoe UI",sans-serif;background:#f2f5f9;color:var(--n)}
-header{background:linear-gradient(110deg,var(--n),var(--t));color:#fff;padding:22px 28px;font:800 1.5rem Manrope,"Segoe UI",sans-serif}
-h2{font:800 1.15rem Manrope,"Segoe UI",sans-serif;margin:0 0 14px}
-main{max-width:1140px;margin:auto;padding:18px}
-section{background:#fff;border:1px solid var(--l);border-radius:14px;padding:20px;margin-bottom:16px;overflow-x:auto;box-shadow:0 3px 12px #102a430d}
-input,select,button{font:inherit;padding:9px 12px;border:1px solid var(--l);border-radius:8px;margin:3px;max-width:100%;background:#fff;color:var(--n)}
-input:focus,select:focus,button:focus-visible{outline:3px solid #0b7a7555}
-button{background:var(--t);border-color:var(--t);color:#fff;font-weight:600;cursor:pointer}
-button:hover{filter:brightness(1.12)}button.activo{background:var(--n);border-color:var(--n)}
+body{margin:0;font:14px/1.45 Figtree,"Segoe UI",sans-serif;background:#f4faf8;color:var(--n)}
+header{display:flex;align-items:center;gap:12px;max-width:1040px;margin:auto;padding:16px 14px 4px;font:700 1.35rem "Bricolage Grotesque","Segoe UI",sans-serif}
+header::before{content:"";width:34px;height:34px;border-radius:10px;background:linear-gradient(#fff,#fff) center/20px 7px no-repeat,linear-gradient(#fff,#fff) center/7px 20px no-repeat,var(--t)}
+main{max-width:1040px;margin:auto;padding:10px 14px}
+h2{font:700 1rem "Bricolage Grotesque","Segoe UI",sans-serif;margin:0 0 10px}
+section{background:#fff;border:1px solid var(--l);border-radius:18px;padding:14px 16px;margin-bottom:12px;overflow-x:auto}
+input,select,button{font:inherit;padding:7px 12px;border:1px solid var(--l);border-radius:10px;margin:3px;max-width:100%;background:#fff;color:var(--n)}
+input:focus,select:focus,button:focus-visible{outline:3px solid #08795f55}
+button{background:var(--t);border-color:var(--t);color:#fff;font-weight:600;border-radius:20px;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+.nav>button{background:#fff;color:var(--t);border-color:var(--l)}
+.nav>button[onclick^="vista"]{background:var(--m);border-color:var(--m)}
+.nav>button.activo{background:var(--n);border-color:var(--n);color:#fff}
+.nav b{margin-right:4px}
 table{width:100%;border-collapse:collapse}
-th{background:var(--n);color:#fff;font:600 .9rem Manrope,sans-serif;text-align:left;padding:11px 10px}
-td{padding:10px;border-bottom:1px solid var(--l);vertical-align:top}
-tbody tr:nth-child(even),table tr:nth-child(even){background:#f7fafc}
-.chip{display:inline-block;padding:3px 10px;border-radius:20px;font-weight:600;font-size:.85rem;white-space:nowrap}
-.ok{background:#def5e8;color:#11633d}.mal{background:#fde4e6;color:#9b2331}.pen{background:#fff0d1;color:#80540f}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px}
-.kpi{color:#fff;border-radius:14px;padding:18px;background:var(--n)}
-.kpi b{display:block;font:800 2.2rem Manrope,sans-serif}
-.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
-.pista{background:#e8eef5;border-radius:8px;min-width:100px}.barra{height:12px;background:var(--t);border-radius:8px}
-dialog{border:0;border-radius:12px}dialog img{max-width:85vw;max-height:80vh}
-.dos{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+th{font-weight:600;font-size:.8rem;text-align:left;color:#52766d;background:var(--m);padding:6px 10px}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td{padding:6px 10px;border-bottom:1px solid #edf4f2;vertical-align:top}
+td button{padding:3px 10px;font-size:.85rem}
+tr:hover td{background:#f7fcfa}
+.chip{display:inline-block;padding:2px 10px;margin:2px;border-radius:20px;font-size:.82rem;font-weight:600}
+.pen{background:#fff2da;color:#7d500a}
+.kpis{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.kpi{display:flex;align-items:center;gap:12px;background:#fff!important;border:1px solid var(--l);border-radius:40px;padding:4px 20px 4px 4px;font-weight:600}
+.kpi b{min-width:48px;height:40px;display:grid;place-items:center;border-radius:40px;color:#fff;background:var(--c);font:700 1.2rem "Bricolage Grotesque",sans-serif}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px}
 .dos section{min-width:0}
+.pista{background:var(--m);border-radius:20px;min-width:80px;margin-top:6px}.barra{height:7px;border-radius:20px}
+dialog{border:0;border-radius:16px}dialog img{max-width:85vw;max-height:80vh}
 @media (max-width:640px){
-header{padding:16px;font-size:1.2rem}main{padding:10px}section{padding:14px}
-input:not([type=checkbox]),select{display:block;width:100%;margin:8px 0;min-height:44px}
-button{min-height:44px}.nav button{width:calc(50% - 8px)}
-table{font-size:.9rem}td,th{padding:8px 6px}.kpis{grid-template-columns:1fr 1fr}.kpi b{font-size:1.7rem}
+main{padding:8px}section{padding:12px}
+input:not([type=checkbox]),select{display:block;width:100%;margin:6px 0;min-height:44px;font-size:16px}
+button{min-height:40px}td button{min-height:32px}td,th{padding:6px}
 }
-@media print{header{padding:12px}main{max-width:none;padding:0}.nav,.filtros,button{display:none!important}section{box-shadow:none;overflow:visible}tr{break-inside:avoid}body{font-size:11px;background:#fff}}
+#acc{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;font:14px Figtree,"Segoe UI",sans-serif}
+#acc button{background:#fff;color:var(--t);border-color:var(--l)}
+#dclave{width:min(340px,92vw);padding:18px}#dclave input{display:block;width:100%;margin:8px 0}
+dialog::backdrop{background:#12332e99}
+#carga{position:fixed;inset:0;z-index:20;background:#f4faf8;flex-direction:column;align-items:center;justify-content:center;font-weight:600}
+#carga:not([hidden]){display:flex}
+#carga svg{width:220px;max-width:70vw}
+.escoba{transform-origin:100px 80px;animation:barrer .8s ease-in-out infinite alternate}
+.polvo{animation:polvo .8s ease-out infinite alternate}
+@keyframes barrer{from{transform:rotate(14deg)}to{transform:rotate(-16deg)}}
+@keyframes polvo{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.escoba,.polvo{animation-duration:2.4s}}
+@media print{#acc,#carga{display:none!important}main{max-width:none;padding:0}.nav,.filtros,button{display:none!important}section{overflow:visible}section div{max-height:none!important}tr{break-inside:avoid}body{font-size:11px;background:#fff}}
 </style></head><body>
-<header>Aseo y orden de la farmacia</header>
+<header>Aseo y orden de la farmacia<div id="acc"></div></header>
+<dialog id="dclave" aria-label="Cambiar contraseña"></dialog>
+<dialog id="camara" aria-label="Cámara"><video id="video" autoplay playsinline muted style="display:block;width:min(560px,86vw);max-height:65vh;background:#000;border-radius:10px"></video><button onclick="capturar()">Capturar</button><button onclick="cerrarCamara()">Cancelar</button></dialog>
+<div id="carga" role="status" hidden>
+<svg viewBox="0 0 220 180" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M20 164H200" stroke="#d9e8e3" stroke-width="4"/>
+<path d="M82 118L72 160M94 118L106 160" stroke="#12332e" stroke-width="11"/>
+<path d="M80 66Q96 58 104 72L98 120H76Z" fill="#08795f"/>
+<path d="M87 82h10M92 77v10" stroke="#fff" stroke-width="3"/>
+<circle cx="96" cy="44" r="16" fill="#d99a73"/>
+<path d="M80 43Q82 24 99 27Q113 29 112 40Q96 34 86 52Z" fill="#12332e"/>
+<circle cx="103" cy="44" r="2" fill="#12332e"/>
+<g class="escoba"><path d="M106 60L142 144" stroke="#c27a12" stroke-width="5"/>
+<path d="M134 141l17-6 12 25-34 3Z" fill="#f2b84b"/><path d="M141 149l-4 11M148 147l4 12" stroke="#c27a12" stroke-width="2"/>
+<path d="M88 76L112 96L121 94M94 72L113 77" stroke="#d99a73" stroke-width="7"/></g>
+<g class="polvo" fill="#a9c9bf"><circle cx="177" cy="155" r="5"/><circle cx="190" cy="145" r="3"/><circle cx="195" cy="158" r="4"/></g>
+</svg>
+<p>Preparando todo…</p></div>
 <main id="app"></main>
 <dialog id="visor" onclick="this.close()"><img id="grande" alt="Foto del área"></dialog>
 <script>
@@ -54,25 +88,54 @@ const inp=(id,ph,t='text')=>`<input id="${id}" type="${t}" placeholder="${ph}">`
 let ocupado=false;
 async function hacer(accion,d){
   if(ocupado)return;ocupado=true;document.body.style.cursor='wait';
-  try{D=await run('api',token,accion,{desde,hasta,...d});ver();if(accion!=='datos')alert('Guardado');}
+  try{D=await run('api',token,accion,{desde,hasta,...d});desfase=D.ahora?D.ahora-Date.now():0;if(accion==='registrar')capturas=[];if(accion==='clave')cerrarClave();ver();if(accion!=='datos')alert('Guardado');}
   catch(e){alert(e.message);if(e.message.startsWith('Sesión vencida'))salir();}
   ocupado=false;document.body.style.cursor='';
 }
 async function entrar(){
-  try{token=await run('login',v('u'),v('c'));await hacer('datos');}catch(e){alert(e.message);}
+  if(!$('carga').hidden)return;
+  const u=v('u'),c=v('c');
+  $('carga').hidden=false;
+  try{token=await run('login',u,c);await hacer('datos');}
+  catch(e){$('carga').hidden=true;alert(e.message);}
+  $('carga').hidden=true;
 }
-function salir(){token=D=null;vista='perfil';fs=fg=desde=hasta=zg=tu='';ver();}
-async function reducir(f){
-  const i=await createImageBitmap(f),r=Math.min(1,1200/Math.max(i.width,i.height));
-  const c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;
-  c.getContext('2d').drawImage(i,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',.7).split(',')[1];
+function salir(){capturas=[];cerrarCamara();cerrarClave();token=D=null;vista='perfil';fs=fg=desde=hasta=zg=tu='';ver();}
+let capturas=[],desfase=0,flujo=null;
+// Hora de Honduras según el reloj del servidor, no el del teléfono
+const sello=()=>new Date(Date.now()+desfase).toLocaleString('es-HN',{timeZone:'America/Tegucigalpa',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+async function abrirCamara(){
+  if(capturas.length>=3)return alert('Máximo 3 fotos.');
+  if(!navigator.mediaDevices?.getUserMedia)return alert('Este navegador no permite usar la cámara. Abra la app en Chrome o Safari con https.');
+  $('camara').showModal();
+  try{
+    const f=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+    if(!$('camara').open||flujo)return f.getTracks().forEach(t=>t.stop());
+    flujo=f;$('video').srcObject=f;
+  }catch(e){cerrarCamara();alert('No se pudo abrir la cámara. Revise que haya dado permiso.');}
+}
+function apagar(){flujo?.getTracks().forEach(t=>t.stop());flujo=null;$('video').srcObject=null;}
+function cerrarCamara(){apagar();$('camara').close();}
+$('camara').addEventListener('cancel',apagar);
+function capturar(){
+  const i=$('video');
+  if(!flujo||!i.videoWidth)return;
+  const r=Math.min(1,1200/Math.max(i.videoWidth,i.videoHeight)),c=document.createElement('canvas');
+  c.width=i.videoWidth*r;c.height=i.videoHeight*r;
+  const x=c.getContext('2d'),alto=Math.round(c.width/22);
+  x.drawImage(i,0,0,c.width,c.height);
+  x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,c.height-alto*1.8,c.width,alto*1.8);
+  x.fillStyle='#fff';x.font=`600 ${alto}px sans-serif`;x.textBaseline='middle';
+  x.fillText(`${sello()}  ${D.yo.sucursal}`,alto/2,c.height-alto*.9,c.width-alto);
+  capturas.push(c.toDataURL('image/jpeg',.7));
+  cerrarCamara();pintarFotos();
+}
+function quitarFoto(n){capturas.splice(n,1);pintarFotos();}
+function pintarFotos(){
+  if($('minis'))$('minis').innerHTML=capturas.map((u,n)=>`<span style="display:inline-block;text-align:center"><img src="${u}" alt="Foto ${n+1}" style="width:96px;border-radius:8px;display:block"><button onclick="quitarFoto(${n})">Quitar</button></span> `).join('');
 }
 async function registrar(){
-  const fs=[...$('fotos').files];
-  if(fs.length>3)return alert('Máximo 3 fotos.');
-  try{await hacer('registrar',{act:v('act'),estado:v('est'),obs:v('obs'),fotos:await Promise.all(fs.map(reducir))});}
-  catch(e){alert('No se pudo leer la foto. Use JPG o PNG.');}
+  await hacer('registrar',{act:v('act'),obs:v('obs'),fotos:capturas.map(u=>u.split(',')[1])});
 }
 async function foto(id){
   try{$('grande').src='data:image/jpeg;base64,'+await run('api',token,'foto',{id});$('visor').showModal();}
@@ -81,11 +144,17 @@ async function foto(id){
 const lista=(id,a,sel,t,ev='')=>`<select id="${id}" ${ev}><option value="">${t}</option>${a.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
 const marcadas=()=>[...document.querySelectorAll('[name=z]:checked')].map(x=>x.value);
 const cambiarClave=()=>hacer('clave',{actual:v('actual'),nueva:v('nueva')});
+function abrirClave(){
+  $('dclave').innerHTML='<h2>Cambiar contraseña</h2>'+formClave()+'<button onclick="cerrarClave()">Cancelar</button>';
+  $('dclave').showModal();
+}
+function cerrarClave(){$('dclave').close();$('dclave').innerHTML='';}
+$('dclave').addEventListener('cancel',e=>{e.preventDefault();cerrarClave();});
 function restablecer(usuario){
   const nueva=prompt('Contraseña temporal para '+usuario+' (6 o más caracteres):');
   if(nueva)hacer('restablecer',{usuario,nueva});
 }
-const formClave=()=>inp('actual','Contraseña actual','password')+inp('nueva','Nueva contraseña','password')+'<button onclick="cambiarClave()">Cambiar contraseña</button>';
+const formClave=()=>'<input id="actual" type="password" placeholder="Contraseña actual" autocomplete="new-password"><input id="nueva" type="password" placeholder="Nueva contraseña" autocomplete="new-password">'+'<button onclick="cambiarClave()">Cambiar contraseña</button>';
 // Compara lo esperado según la frecuencia con lo registrado
 function cumplimiento(){
   const dia=864e5,f=t=>new Date(t).toISOString().slice(0,10),t=s=>Date.parse(s+'T12:00:00Z');
@@ -104,8 +173,8 @@ function cumplimiento(){
   return sucs.map(s=>{
     let esperadas=0,registradas=0,cumplidas=0;
     D.actividades.forEach(a=>(periodos[a.frecuencia]||[]).forEach(([p,q])=>{
-      const l=(hechas[s+'|'+clave(a)]||[]).filter(r=>r.fecha>=p&&r.fecha<=q);
-      esperadas++;if(l.length)registradas++;if(l.some(r=>r.estado==='Cumple'))cumplidas++;
+      const l=(hechas[s+'|'+clave(a)]||[]).filter(r=>r.fecha>=p&&r.fecha<=q&&r.estado!=='No cumple');
+      esperadas++;if(l.length)registradas++;if(l.length)cumplidas++;
     }));
     const faltanHoy=D.actividades.filter(a=>a.frecuencia==='Diaria'&&!(hechas[s+'|'+clave(a)]||[]).some(r=>r.fecha===D.hoy)).map(clave);
     return {s,ga:gaDe(s)||'Sin asignar',esperadas,registradas,cumplidas,faltanHoy};
@@ -119,9 +188,9 @@ function panelReal(){
   const fila=(n,l)=>{const e=suma(l,'esperadas'),p=porc(suma(l,'cumplidas'),e);return `<tr><td>${esc(n)}</td><td style="width:30%">${e?barra(p):''}</td><td><b>${e?p+'%':'Sin períodos cerrados'}</b></td><td>${suma(l,'registradas')} de ${e}</td></tr>`;};
   const tab=(t,filas)=>`<section><h2>${t}</h2><div style="max-height:360px;overflow:auto"><table><tr><th>Nombre</th><th>Cumplimiento real</th><th>%</th><th>Registradas / esperadas</th></tr>${filas}</table></div></section>`;
   const pend=c.filter(x=>x.faltanHoy.length),nada=pend.filter(x=>!D.registros.some(r=>r.sucursal===x.s&&r.fecha===D.hoy));
-  return `<section><h2>Cumplimiento real: ${porc(suma(c,'cumplidas'),suma(c,'esperadas'))}%</h2>Actividades esperadas según su frecuencia que se registraron como Cumple. Solo cuenta días, semanas (lunes a domingo) y meses ya terminados.</section>
+  return `<section><h2>Cumplimiento real: ${porc(suma(c,'cumplidas'),suma(c,'esperadas'))}%</h2>Actividades esperadas según su frecuencia que se registraron. Solo cuenta días, semanas (lunes a domingo) y meses ya terminados.</section>
 <div class="dos">${tab('Por sucursal, de menor a mayor',c.slice().sort((a,b)=>porc(a.cumplidas,a.esperadas)-porc(b.cumplidas,b.esperadas)).map(x=>fila(x.s,[x])).join(''))}${tab('Por GA',Object.entries(g).map(([n,l])=>fila(n,l)).join(''))}</div>
-<section><h2>Pendientes de hoy (${esc(D.hoy)})</h2><p>${nada.length} sucursales sin ningún registro${nada.length?': '+nada.map(x=>esc(x.s)).join(', '):''}.</p>${pend.length?`<div style="max-height:300px;overflow:auto"><table><tr><th>Sucursal</th><th>Actividades diarias que faltan</th></tr>${pend.map(x=>`<tr><td>${esc(x.s)}</td><td>${x.faltanHoy.map(esc).join('<br>')}</td></tr>`).join('')}</table></div>`:'Todas las actividades diarias están registradas.'}</section>`;
+<section><h2>Pendientes de hoy (${esc(D.hoy)})</h2><p>${nada.length} sucursales sin ningún registro${nada.length?': '+nada.map(x=>esc(x.s)).join(', '):''}.</p>${pend.length?`<div style="max-height:300px;overflow:auto"><table><tr><th>Sucursal</th><th>Actividades diarias que faltan</th></tr>${pend.map(x=>`<tr><td>${esc(x.s)}</td><td>${x.faltanHoy.map(a=>`<span class="chip pen">${esc(a)}</span>`).join('')}</td></tr>`).join('')}</table></div>`:'Todas las actividades diarias están registradas.'}</section>`;
 }
 function contar(el){
   if(marcadas().length>12){el.checked=false;alert('Máximo 12 sucursales por GA.');}
@@ -129,30 +198,30 @@ function contar(el){
 }
 const clave=a=>a.area+': '+a.actividad;
 function tabla(rs){
-  return `<table><tr><th>Fecha</th><th>Sucursal / GA</th><th>Colaborador</th><th>Actividad</th><th>Estado</th><th>Fotos</th><th>Verificó</th></tr>${rs.slice().reverse().map(r=>`<tr><td>${esc(r.fecha)} ${esc(r.hora)}</td><td>${esc(r.sucursal)}<br><small>${esc(r.ga)}</small></td><td>${esc(r.nombre)}</td><td>${esc(r.area)}: ${esc(r.actividad)}<br><small>${esc(r.observaciones)}</small></td><td><span class="chip ${r.estado==='Cumple'?'ok':'mal'}">${esc(r.estado)}</span></td><td>${[r.foto1,r.foto2,r.foto3].filter(Boolean).map((f,i)=>`<button onclick="foto('${esc(f)}')">${i+1}</button>`).join('')}</td><td>${r.verificado?esc(r.verificado):D.yo.admin||D.yo.gerente?`<button onclick="hacer('verificar',{id:'${esc(r.id)}'})">Verificar</button>`:'<span class="chip pen">Pendiente</span>'}</td></tr>`).join('')}</table>`;
+  return `<table><tr><th>Subido (fecha y hora)</th><th>Sucursal / GA</th><th>Colaborador</th><th>Actividad</th><th>Fotos</th><th>Verificó</th></tr>${rs.slice().reverse().map(r=>`<tr><td>${esc(r.fecha)} ${esc(r.hora)}</td><td>${esc(r.sucursal)}<br><small>${esc(r.ga)}</small></td><td>${esc(r.nombre)}</td><td>${esc(r.area)}: ${esc(r.actividad)}<br><small>${esc(r.observaciones)}</small></td><td>${[r.foto1,r.foto2,r.foto3].filter(Boolean).map((f,i)=>`<button onclick="foto('${esc(f)}')">${i+1}</button>`).join('')}</td><td>${r.verificado?esc(r.verificado):D.yo.admin||D.yo.gerente?`<button onclick="hacer('verificar',{id:'${esc(r.id)}'})">Verificar</button>`:'<span class="chip pen">Pendiente</span>'}</td></tr>`).join('')}</table>`;
 }
 function ver(){
   const app=$('app');
+  $('acc').innerHTML=D&&!D.yo.debeCambiar?`<button onclick="hacer('datos')">Actualizar</button><button onclick="abrirClave()">Cambiar contraseña</button>`:'';
   if(!D){app.innerHTML=`<section><h2>Iniciar sesión</h2>${inp('u','Usuario')}${inp('c','Contraseña','password')}<button onclick="entrar()">Entrar</button></section>`;return;}
   const y=D.yo;
   if(y.debeCambiar){app.innerHTML=`<section><h2>Cambie la contraseña inicial para continuar</h2>${formClave()}<button onclick="salir()">Cerrar sesión</button></section>`;return;}
   const ir=(k,t)=>`<button class="${vista===k?'activo':''}" onclick="vista='${k}';ver()">${t}</button>`;
-  let h=`<section class="nav"><b>${esc(y.nombre)}</b> (${esc(y.cargo)}) ${esc(y.sucursal)}${y.ga?' | GA: '+esc(y.ga):''}<br>${ir('perfil','Mi perfil')}${y.admin||y.gerente||y.area?ir('dash','Dashboard'):''}${y.admin?ir('admin','Usuarios y actividades'):y.area||y.gerente?ir('admin','Colaboradores'):''}${y.gerente||y.admin?ir('tareas','Asignar actividades'):''}<button onclick="hacer('datos')">Actualizar</button><button onclick="salir()">Cerrar sesión</button></section>`;
-  if(vista==='perfil')h+=`<section ${y.area?'hidden':''}><h2>Registrar actividad</h2><select id="act"><option value="">Seleccione una actividad</option>${D.actividades.map((a,i)=>!y.tareas||y.tareas.split('\n').includes(clave(a))?`<option value="${i}">${esc(clave(a))} (${esc(a.frecuencia)})</option>`:'').join('')}</select><select id="est"><option>Cumple</option><option>No cumple</option></select>${inp('obs','Observaciones')}<br>Fotos (máx. 3): <input id="fotos" type="file" accept="image/*" multiple><br><button onclick="registrar()">Guardar registro</button></section>
+  let h=`<section class="nav"><b>${esc(y.nombre)}</b> (${esc(y.cargo)}) ${esc(y.sucursal)}${y.ga?' | GA: '+esc(y.ga):''}<br>${ir('perfil','Mi perfil')}${y.admin||y.gerente||y.area?ir('dash','Dashboard'):''}${y.admin?ir('admin','Usuarios y actividades'):y.area||y.gerente?ir('admin','Colaboradores'):''}${y.gerente||y.admin?ir('tareas','Asignar actividades'):''}<button onclick="salir()">Cerrar sesión</button></section>`;
+  if(vista==='perfil')h+=`<section ${y.area?'hidden':''}><h2>Registrar actividad</h2><select id="act"><option value="">Seleccione una actividad</option>${D.actividades.map((a,i)=>!y.tareas||y.tareas.split('\n').includes(clave(a))?`<option value="${i}">${esc(clave(a))} (${esc(a.frecuencia)})</option>`:'').join('')}</select>${inp('obs','Observaciones')}<br><button onclick="abrirCamara()">Tomar foto (máx. 3)</button><div id="minis"></div><button onclick="registrar()">Guardar registro</button></section>
 <section ${y.area?'hidden':''}><h2>Mi historial (desde ${esc(D.desde)})</h2>${tabla(D.registros.filter(r=>r.usuario===y.usuario&&r.fecha>=D.desde).slice(-100))}</section>
-<section><h2>Cambiar contraseña</h2>${formClave()}</section>`;
+`;
   if(vista==='dash'){
     const rs=D.registros.filter(r=>r.fecha>=(desde||D.desde)&&(!hasta||r.fecha<=hasta)&&(!fs||r.sucursal===fs)&&(!fg||r.ga===fg));
-    const pct=l=>l.length?Math.round(100*l.filter(r=>r.estado==='Cumple').length/l.length):0;
     const grupo=(campo,titulo)=>{
       const g={};rs.forEach(r=>(g[r[campo]||'Sin asignar']??=[]).push(r));
-      return `<section><h2>${titulo}</h2><table><tr><th>Nombre</th><th>Cumplimiento</th><th>%</th><th>Registros</th></tr>${Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([k,l])=>{const p=pct(l);return `<tr><td>${esc(k)}</td><td style="width:40%"><div class="pista"><div class="barra" style="width:${p}%;background:var(${p>=90?'--v':p>=70?'--a':'--r'})"></div></div></td><td><b>${p}%</b></td><td>${l.length}</td></tr>`}).join('')}</table></section>`;
+      return `<section><h2>${titulo}</h2><table><tr><th>Nombre</th><th>Registros</th></tr>${Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([k,l])=>`<tr><td>${esc(k)}</td><td>${l.length}</td></tr>`).join('')}</table></section>`;
     };
-    const kpi=(n,t,c)=>`<div class="kpi" style="background:var(${c})"><b>${n}</b>${t}</div>`;
+    const kpi=(n,t,c)=>`<div class="kpi" style="--c:var(${c})"><b>${n}</b>${t}</div>`;
     h+=`<section class="filtros">Desde <input type="date" value="${desde||D.desde}" onchange="desde=this.value;hacer('datos')"> Hasta <input type="date" value="${hasta||D.hoy}" onchange="hasta=this.value;hacer('datos')">${y.admin||y.area?lista('fs',D.sucursales,fs,'Todas las sucursales','onchange="fs=this.value;ver()"')+(y.admin?lista('fg',D.gas,fg,'Todos los GA','onchange="fg=this.value;ver()"'):''):''}<button onclick="window.print()">Imprimir o guardar PDF</button></section>
 <section><h2>Reporte de aseo y orden</h2>${esc(fs||(y.gerente?y.sucursal:y.area?'Mi zona':'Todas las sucursales'))}${fg?', GA '+esc(fg):''}. Período: ${esc(desde||D.desde)} a ${esc(hasta||'hoy')}. Generado el ${new Date().toLocaleDateString('es-HN')}.</section>
 ${panelReal()}
-<div class="kpis">${kpi(rs.length,'Actividades registradas','--n')}${kpi(rs.length?pct(rs)+'%':'0%','Cumple, de lo registrado','--v')}${kpi(rs.filter(r=>r.estado!=='Cumple').length,'No cumplen','--r')}${kpi(rs.filter(r=>!r.verificado).length,'Pendientes de verificar','--a')}</div>
+<div class="kpis">${kpi(rs.length,'Actividades registradas','--n')}${kpi(rs.filter(r=>!r.verificado).length,'Pendientes de verificar','--a')}</div>
 ${rs.length?`<div class="dos">${grupo('nombre','Quién realizó el aseo')}${grupo('sucursal','Resultado por sucursal')}</div><section><h2>Detalle de actividades</h2>${rs.length>300?'<p>Se muestran las 300 más recientes. Acorte las fechas para ver las demás.</p>':''}${tabla(rs.slice(-300))}</section>`:'<section>No hay registros con estos filtros. Cambie las fechas o la sucursal.</section>'}`;
   }
   if(vista==='admin'&&(y.admin||y.area||y.gerente))h+=`<section><h2>Nuevo colaborador</h2>${inp('nu','Usuario')}${inp('nn','Nombre completo')}<select id="nr"><option value="">Seleccione un rol</option>${['Gerente de Area','Gerente Sucursal','Asistente de Ventas','Regente','AV Plus'].filter(r=>y.admin||(r!=='Gerente de Area'&&!(y.gerente&&r==='Gerente Sucursal'))).map(r=>`<option>${r}</option>`).join('')}</select>${inp('np','Contraseña','password')}${y.gerente?lista('ns',[y.sucursal],y.sucursal,'Sucursal'):lista('ns',D.sucursales,'','Sucursal (no aplica a Gerente de Area)')}${y.admin?lista('ng',D.gas,'','Nombre del GA (solo Gerente de Area)'):''}<button onclick="hacer('usuario',{usuario:v('nu'),nombre:v('nn'),rol:v('nr'),sucursal:v('ns'),ga:$('ng')?v('ng'):'',clave:v('np')})">Crear</button><table>${D.usuarios.map(u=>`<tr><td>${esc(u.usuario)}</td><td>${esc(u.nombre)}</td><td>${esc(u.cargo)}</td><td>${!y.admin?esc(u.sucursal):u.rol==='admin'?'':(u.rol==='Gerente de Area'?lista('g_'+esc(u.usuario),D.gas,u.ga,'GA'):lista('s_'+esc(u.usuario),D.sucursales,u.sucursal,'Sucursal'))+`<button onclick="hacer('asignar',{usuario:'${esc(u.usuario)}',${u.rol==='Gerente de Area'?'ga':'sucursal'}:v('${u.rol==='Gerente de Area'?'g':'s'}_${esc(u.usuario)}')})">Asignar</button>`}</td><td>${!y.admin?(u.activo==='SI'?'Activo':'Inactivo'):u.rol==='admin'?'Administrador':`<button onclick="hacer('activar',{usuario:'${esc(u.usuario)}'})">${u.activo==='SI'?'Desactivar':'Activar'}</button>`}</td><td>${u.rol!=='admin'&&u.usuario!==y.usuario&&(y.admin||(u.rol!=='Gerente de Area'&&!(y.gerente&&u.rol==='Gerente Sucursal')))?`<button onclick="restablecer('${esc(u.usuario)}')">Restablecer clave</button>`:''}</td></tr>`).join('')}</table></section>
@@ -163,6 +232,7 @@ ${rs.length?`<div class="dos">${grupo('nombre','Quién realizó el aseo')}${grup
     h+=`<section><h2>Actividades por colaborador</h2><select onchange="tu=this.value;ver()"><option value="">Seleccione un colaborador</option>${D.usuarios.filter(x=>x.rol!=='admin'&&x.rol!=='Gerente de Area'&&x.activo==='SI'&&(y.admin||(x.sucursal===y.sucursal&&x.rol!=='Gerente Sucursal'))).map(x=>`<option value="${esc(x.usuario)}" ${x.usuario===tu?'selected':''}>${esc(x.sucursal)} | ${esc(x.nombre)} (${esc(x.rol)}, usuario ${esc(x.usuario)})</option>`).join('')}</select>${u?`${D.actividades.map(a=>`<label style="display:block"><input type="checkbox" name="t" value="${esc(clave(a))}" ${m.includes(clave(a))?'checked':''}> ${esc(clave(a))} (${esc(a.frecuencia)})</label>`).join('')}<p>Sin ninguna marcada, podrá registrar todas las actividades.</p><button onclick="hacer('tareas',{usuario:tu,lista:[...document.querySelectorAll('[name=t]:checked')].map(x=>x.value)})">Guardar actividades</button>`:''}</section>`;
   }
   app.innerHTML=h;
+  pintarFotos();
 }
 ver();
 </script></body></html>
