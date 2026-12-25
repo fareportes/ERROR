@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aseo y orden - Farmacia</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--n:#102a43;--t:#0b7a75;--v:#1e8e5a;--r:#c93c4a;--a:#b7791f;--l:#dde5ee}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:16px/1.45 "Source Sans 3","Segoe UI",sans-serif;background:#f2f5f9;color:var(--n)}
+header{background:linear-gradient(110deg,var(--n),var(--t));color:#fff;padding:22px 28px;font:800 1.5rem Manrope,"Segoe UI",sans-serif}
+h2{font:800 1.15rem Manrope,"Segoe UI",sans-serif;margin:0 0 14px}
+main{max-width:1140px;margin:auto;padding:18px}
+section{background:#fff;border:1px solid var(--l);border-radius:14px;padding:20px;margin-bottom:16px;overflow-x:auto;box-shadow:0 3px 12px #102a430d}
+input,select,button{font:inherit;padding:9px 12px;border:1px solid var(--l);border-radius:8px;margin:3px;max-width:100%;background:#fff;color:var(--n)}
+input:focus,select:focus,button:focus-visible{outline:3px solid #0b7a7555}
+button{background:var(--t);border-color:var(--t);color:#fff;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.12)}button.activo{background:var(--n);border-color:var(--n)}
+table{width:100%;border-collapse:collapse}
+th{background:var(--n);color:#fff;font:600 .9rem Manrope,sans-serif;text-align:left;padding:11px 10px}
+td{padding:10px;border-bottom:1px solid var(--l);vertical-align:top}
+tbody tr:nth-child(even),table tr:nth-child(even){background:#f7fafc}
+.chip{display:inline-block;padding:3px 10px;border-radius:20px;font-weight:600;font-size:.85rem;white-space:nowrap}
+.ok{background:#def5e8;color:#11633d}.mal{background:#fde4e6;color:#9b2331}.pen{background:#fff0d1;color:#80540f}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px}
+.kpi{color:#fff;border-radius:14px;padding:18px;background:var(--n)}
+.kpi b{display:block;font:800 2.2rem Manrope,sans-serif}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.pista{background:#e8eef5;border-radius:8px;min-width:100px}.barra{height:12px;background:var(--t);border-radius:8px}
+dialog{border:0;border-radius:12px}dialog img{max-width:85vw;max-height:80vh}
+.dos{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.dos section{min-width:0}
+@media (max-width:640px){
+header{padding:16px;font-size:1.2rem}main{padding:10px}section{padding:14px}
+input:not([type=checkbox]),select{display:block;width:100%;margin:8px 0;min-height:44px}
+button{min-height:44px}.nav button{width:calc(50% - 8px)}
+table{font-size:.9rem}td,th{padding:8px 6px}.kpis{grid-template-columns:1fr 1fr}.kpi b{font-size:1.7rem}
+}
+@media print{header{padding:12px}main{max-width:none;padding:0}.nav,.filtros,button{display:none!important}section{box-shadow:none;overflow:visible}tr{break-inside:avoid}body{font-size:11px;background:#fff}}
+</style></head><body>
+<header>Aseo y orden de la farmacia</header>
+<main id="app"></main>
+<dialog id="visor" onclick="this.close()"><img id="grande" alt="Foto del área"></dialog>
+<script>
+let token=null,D=null,vista='perfil',desde='',hasta='',fs='',fg='',zg='',tu='';
+const $=id=>document.getElementById(id),v=id=>$(id).value;
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const URL_GS='https://script.google.com/macros/s/AKfycbzFH84IrYbCyUWS-3Wkon2dAOnPVM2eAFbm7HXnxMiqxOcBF60kJYPEFYkKuWwhL2-K7A/exec';
+async function run(f,...a){
+  let j;
+  try{j=await (await fetch(URL_GS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({f,a})})).json();}
+  catch(e){throw new Error('No hay conexión con Google. Revise internet y la implementación.');}
+  if(j.error)throw new Error(j.error);
+  return j.r;
+}
+const inp=(id,ph,t='text')=>`<input id="${id}" type="${t}" placeholder="${ph}">`;
+let ocupado=false;
+async function hacer(accion,d){
+  if(ocupado)return;ocupado=true;document.body.style.cursor='wait';
+  try{D=await run('api',token,accion,{desde,hasta,...d});ver();if(accion!=='datos')alert('Guardado');}
+  catch(e){alert(e.message);if(e.message.startsWith('Sesión vencida'))salir();}
+  ocupado=false;document.body.style.cursor='';
+}
+async function entrar(){
+  try{token=await run('login',v('u'),v('c'));await hacer('datos');}catch(e){alert(e.message);}
+}
+function salir(){token=D=null;vista='perfil';fs=fg=desde=hasta=zg=tu='';ver();}
+async function reducir(f){
+  const i=await createImageBitmap(f),r=Math.min(1,1200/Math.max(i.width,i.height));
+  const c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;
+  c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.7).split(',')[1];
+}
+async function registrar(){
+  const fs=[...$('fotos').files];
+  if(fs.length>3)return alert('Máximo 3 fotos.');
+  try{await hacer('registrar',{act:v('act'),estado:v('est'),obs:v('obs'),fotos:await Promise.all(fs.map(reducir))});}
+  catch(e){alert('No se pudo leer la foto. Use JPG o PNG.');}
+}
+async function foto(id){
+  try{$('grande').src='data:image/jpeg;base64,'+await run('api',token,'foto',{id});$('visor').showModal();}
+  catch(e){alert(e.message);}
+}
+const lista=(id,a,sel,t,ev='')=>`<select id="${id}" ${ev}><option value="">${t}</option>${a.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
+const marcadas=()=>[...document.querySelectorAll('[name=z]:checked')].map(x=>x.value);
+const cambiarClave=()=>hacer('clave',{actual:v('actual'),nueva:v('nueva')});
+function restablecer(usuario){
+  const nueva=prompt('Contraseña temporal para '+usuario+' (6 o más caracteres):');
+  if(nueva)hacer('restablecer',{usuario,nueva});
+}
+const formClave=()=>inp('actual','Contraseña actual','password')+inp('nueva','Nueva contraseña','password')+'<button onclick="cambiarClave()">Cambiar contraseña</button>';
+// Compara lo esperado según la frecuencia con lo registrado
+function cumplimiento(){
+  const dia=864e5,f=t=>new Date(t).toISOString().slice(0,10),t=s=>Date.parse(s+'T12:00:00Z');
+  const ini=desde||D.desde,fin=hasta&&hasta<D.hoy?hasta:D.hoy,periodos={Diaria:[],Semanal:[],Mensual:[]};
+  for(let x=t(ini);x<=t(fin);x+=dia){
+    const s=f(x),n=new Date(x).getUTCDay(),manana=f(x+dia);
+    if(s>=D.hoy)break;
+    periodos.Diaria.push([s,s]);
+    if(n===0)periodos.Semanal.push([f(x-6*dia),s]);
+    if(manana.slice(8)==='01')periodos.Mensual.push([s.slice(0,8)+'01',s]);
+  }
+  const hechas={};
+  D.registros.forEach(r=>(hechas[r.sucursal+'|'+clave(r)]??=[]).push(r));
+  const y=D.yo,gaDe=s=>(D.zonas.find(z=>z.sucursal===s)||{}).ga||(s===y.sucursal?y.ga:'');
+  const sucs=(y.admin||y.area?D.sucursales:[y.sucursal]).filter(s=>s&&(!fs||s===fs)&&(!fg||gaDe(s)===fg));
+  return sucs.map(s=>{
+    let esperadas=0,registradas=0,cumplidas=0;
+    D.actividades.forEach(a=>(periodos[a.frecuencia]||[]).forEach(([p,q])=>{
+      const l=(hechas[s+'|'+clave(a)]||[]).filter(r=>r.fecha>=p&&r.fecha<=q);
+      esperadas++;if(l.length)registradas++;if(l.some(r=>r.estado==='Cumple'))cumplidas++;
+    }));
+    const faltanHoy=D.actividades.filter(a=>a.frecuencia==='Diaria'&&!(hechas[s+'|'+clave(a)]||[]).some(r=>r.fecha===D.hoy)).map(clave);
+    return {s,ga:gaDe(s)||'Sin asignar',esperadas,registradas,cumplidas,faltanHoy};
+  });
+}
+const porc=(a,b)=>b?Math.floor(100*a/b):0;
+const barra=p=>`<div class="pista"><div class="barra" style="width:${p}%;background:var(${p>=90?'--v':p>=70?'--a':'--r'})"></div></div>`;
+function panelReal(){
+  const c=cumplimiento(),suma=(l,k)=>l.reduce((n,x)=>n+x[k],0),g={};
+  c.forEach(x=>(g[x.ga]??=[]).push(x));
+  const fila=(n,l)=>{const e=suma(l,'esperadas'),p=porc(suma(l,'cumplidas'),e);return `<tr><td>${esc(n)}</td><td style="width:30%">${e?barra(p):''}</td><td><b>${e?p+'%':'Sin períodos cerrados'}</b></td><td>${suma(l,'registradas')} de ${e}</td></tr>`;};
+  const tab=(t,filas)=>`<section><h2>${t}</h2><div style="max-height:360px;overflow:auto"><table><tr><th>Nombre</th><th>Cumplimiento real</th><th>%</th><th>Registradas / esperadas</th></tr>${filas}</table></div></section>`;
+  const pend=c.filter(x=>x.faltanHoy.length),nada=pend.filter(x=>!D.registros.some(r=>r.sucursal===x.s&&r.fecha===D.hoy));
+  return `<section><h2>Cumplimiento real: ${porc(suma(c,'cumplidas'),suma(c,'esperadas'))}%</h2>Actividades esperadas según su frecuencia que se registraron como Cumple. Solo cuenta días, semanas (lunes a domingo) y meses ya terminados.</section>
+<div class="dos">${tab('Por sucursal, de menor a mayor',c.slice().sort((a,b)=>porc(a.cumplidas,a.esperadas)-porc(b.cumplidas,b.esperadas)).map(x=>fila(x.s,[x])).join(''))}${tab('Por GA',Object.entries(g).map(([n,l])=>fila(n,l)).join(''))}</div>
+<section><h2>Pendientes de hoy (${esc(D.hoy)})</h2><p>${nada.length} sucursales sin ningún registro${nada.length?': '+nada.map(x=>esc(x.s)).join(', '):''}.</p>${pend.length?`<div style="max-height:300px;overflow:auto"><table><tr><th>Sucursal</th><th>Actividades diarias que faltan</th></tr>${pend.map(x=>`<tr><td>${esc(x.s)}</td><td>${x.faltanHoy.map(esc).join('<br>')}</td></tr>`).join('')}</table></div>`:'Todas las actividades diarias están registradas.'}</section>`;
+}
+function contar(el){
+  if(marcadas().length>12){el.checked=false;alert('Máximo 12 sucursales por GA.');}
+  $('cuenta').textContent=marcadas().length;
+}
+const clave=a=>a.area+': '+a.actividad;
+function tabla(rs){
+  return `<table><tr><th>Fecha</th><th>Sucursal / GA</th><th>Colaborador</th><th>Actividad</th><th>Estado</th><th>Fotos</th><th>Verificó</th></tr>${rs.slice().reverse().map(r=>`<tr><td>${esc(r.fecha)} ${esc(r.hora)}</td><td>${esc(r.sucursal)}<br><small>${esc(r.ga)}</small></td><td>${esc(r.nombre)}</td><td>${esc(r.area)}: ${esc(r.actividad)}<br><small>${esc(r.observaciones)}</small></td><td><span class="chip ${r.estado==='Cumple'?'ok':'mal'}">${esc(r.estado)}</span></td><td>${[r.foto1,r.foto2,r.foto3].filter(Boolean).map((f,i)=>`<button onclick="foto('${esc(f)}')">${i+1}</button>`).join('')}</td><td>${r.verificado?esc(r.verificado):D.yo.admin||D.yo.gerente?`<button onclick="hacer('verificar',{id:'${esc(r.id)}'})">Verificar</button>`:'<span class="chip pen">Pendiente</span>'}</td></tr>`).join('')}</table>`;
+}
+function ver(){
+  const app=$('app');
+  if(!D){app.innerHTML=`<section><h2>Iniciar sesión</h2>${inp('u','Usuario')}${inp('c','Contraseña','password')}<button onclick="entrar()">Entrar</button></section>`;return;}
+  const y=D.yo;
+  if(y.debeCambiar){app.innerHTML=`<section><h2>Cambie la contraseña inicial para continuar</h2>${formClave()}<button onclick="salir()">Cerrar sesión</button></section>`;return;}
+  const ir=(k,t)=>`<button class="${vista===k?'activo':''}" onclick="vista='${k}';ver()">${t}</button>`;
+  let h=`<section class="nav"><b>${esc(y.nombre)}</b> (${esc(y.cargo)}) ${esc(y.sucursal)}${y.ga?' | GA: '+esc(y.ga):''}<br>${ir('perfil','Mi perfil')}${y.admin||y.gerente||y.area?ir('dash','Dashboard'):''}${y.admin?ir('admin','Usuarios y actividades'):y.area||y.gerente?ir('admin','Colaboradores'):''}${y.gerente||y.admin?ir('tareas','Asignar actividades'):''}<button onclick="hacer('datos')">Actualizar</button><button onclick="salir()">Cerrar sesión</button></section>`;
+  if(vista==='perfil')h+=`<section ${y.area?'hidden':''}><h2>Registrar actividad</h2><select id="act"><option value="">Seleccione una actividad</option>${D.actividades.map((a,i)=>!y.tareas||y.tareas.split('\n').includes(clave(a))?`<option value="${i}">${esc(clave(a))} (${esc(a.frecuencia)})</option>`:'').join('')}</select><select id="est"><option>Cumple</option><option>No cumple</option></select>${inp('obs','Observaciones')}<br>Fotos (máx. 3): <input id="fotos" type="file" accept="image/*" multiple><br><button onclick="registrar()">Guardar registro</button></section>
+<section ${y.area?'hidden':''}><h2>Mi historial (desde ${esc(D.desde)})</h2>${tabla(D.registros.filter(r=>r.usuario===y.usuario&&r.fecha>=D.desde).slice(-100))}</section>
+<section><h2>Cambiar contraseña</h2>${formClave()}</section>`;
+  if(vista==='dash'){
+    const rs=D.registros.filter(r=>r.fecha>=(desde||D.desde)&&(!hasta||r.fecha<=hasta)&&(!fs||r.sucursal===fs)&&(!fg||r.ga===fg));
+    const pct=l=>l.length?Math.round(100*l.filter(r=>r.estado==='Cumple').length/l.length):0;
+    const grupo=(campo,titulo)=>{
+      const g={};rs.forEach(r=>(g[r[campo]||'Sin asignar']??=[]).push(r));
+      return `<section><h2>${titulo}</h2><table><tr><th>Nombre</th><th>Cumplimiento</th><th>%</th><th>Registros</th></tr>${Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([k,l])=>{const p=pct(l);return `<tr><td>${esc(k)}</td><td style="width:40%"><div class="pista"><div class="barra" style="width:${p}%;background:var(${p>=90?'--v':p>=70?'--a':'--r'})"></div></div></td><td><b>${p}%</b></td><td>${l.length}</td></tr>`}).join('')}</table></section>`;
+    };
+    const kpi=(n,t,c)=>`<div class="kpi" style="background:var(${c})"><b>${n}</b>${t}</div>`;
+    h+=`<section class="filtros">Desde <input type="date" value="${desde||D.desde}" onchange="desde=this.value;hacer('datos')"> Hasta <input type="date" value="${hasta||D.hoy}" onchange="hasta=this.value;hacer('datos')">${y.admin||y.area?lista('fs',D.sucursales,fs,'Todas las sucursales','onchange="fs=this.value;ver()"')+(y.admin?lista('fg',D.gas,fg,'Todos los GA','onchange="fg=this.value;ver()"'):''):''}<button onclick="window.print()">Imprimir o guardar PDF</button></section>
+<section><h2>Reporte de aseo y orden</h2>${esc(fs||(y.gerente?y.sucursal:y.area?'Mi zona':'Todas las sucursales'))}${fg?', GA '+esc(fg):''}. Período: ${esc(desde||D.desde)} a ${esc(hasta||'hoy')}. Generado el ${new Date().toLocaleDateString('es-HN')}.</section>
+${panelReal()}
+<div class="kpis">${kpi(rs.length,'Actividades registradas','--n')}${kpi(rs.length?pct(rs)+'%':'0%','Cumple, de lo registrado','--v')}${kpi(rs.filter(r=>r.estado!=='Cumple').length,'No cumplen','--r')}${kpi(rs.filter(r=>!r.verificado).length,'Pendientes de verificar','--a')}</div>
+${rs.length?`<div class="dos">${grupo('nombre','Quién realizó el aseo')}${grupo('sucursal','Resultado por sucursal')}</div><section><h2>Detalle de actividades</h2>${rs.length>300?'<p>Se muestran las 300 más recientes. Acorte las fechas para ver las demás.</p>':''}${tabla(rs.slice(-300))}</section>`:'<section>No hay registros con estos filtros. Cambie las fechas o la sucursal.</section>'}`;
+  }
+  if(vista==='admin'&&(y.admin||y.area||y.gerente))h+=`<section><h2>Nuevo colaborador</h2>${inp('nu','Usuario')}${inp('nn','Nombre completo')}<select id="nr"><option value="">Seleccione un rol</option>${['Gerente de Area','Gerente Sucursal','Asistente de Ventas','Regente','AV Plus'].filter(r=>y.admin||(r!=='Gerente de Area'&&!(y.gerente&&r==='Gerente Sucursal'))).map(r=>`<option>${r}</option>`).join('')}</select>${inp('np','Contraseña','password')}${y.gerente?lista('ns',[y.sucursal],y.sucursal,'Sucursal'):lista('ns',D.sucursales,'','Sucursal (no aplica a Gerente de Area)')}${y.admin?lista('ng',D.gas,'','Nombre del GA (solo Gerente de Area)'):''}<button onclick="hacer('usuario',{usuario:v('nu'),nombre:v('nn'),rol:v('nr'),sucursal:v('ns'),ga:$('ng')?v('ng'):'',clave:v('np')})">Crear</button><table>${D.usuarios.map(u=>`<tr><td>${esc(u.usuario)}</td><td>${esc(u.nombre)}</td><td>${esc(u.cargo)}</td><td>${!y.admin?esc(u.sucursal):u.rol==='admin'?'':(u.rol==='Gerente de Area'?lista('g_'+esc(u.usuario),D.gas,u.ga,'GA'):lista('s_'+esc(u.usuario),D.sucursales,u.sucursal,'Sucursal'))+`<button onclick="hacer('asignar',{usuario:'${esc(u.usuario)}',${u.rol==='Gerente de Area'?'ga':'sucursal'}:v('${u.rol==='Gerente de Area'?'g':'s'}_${esc(u.usuario)}')})">Asignar</button>`}</td><td>${!y.admin?(u.activo==='SI'?'Activo':'Inactivo'):u.rol==='admin'?'Administrador':`<button onclick="hacer('activar',{usuario:'${esc(u.usuario)}'})">${u.activo==='SI'?'Desactivar':'Activar'}</button>`}</td><td>${u.rol!=='admin'&&u.usuario!==y.usuario&&(y.admin||(u.rol!=='Gerente de Area'&&!(y.gerente&&u.rol==='Gerente Sucursal')))?`<button onclick="restablecer('${esc(u.usuario)}')">Restablecer clave</button>`:''}</td></tr>`).join('')}</table></section>
+<section ${y.admin?'':'hidden'}><h2>Zonas de los GA (máximo 12 sucursales)</h2>${lista('zg',D.gas,zg,'Seleccione GA','onchange="zg=this.value;ver()"')}${zg?`<div style="max-height:240px;overflow:auto">${D.zonas.map(z=>`<label style="display:inline-block;width:135px"><input type="checkbox" name="z" value="${esc(z.sucursal)}" ${z.ga===zg?'checked':''} onchange="contar(this)">${esc(z.sucursal)}${z.ga&&z.ga!==zg?' <small title="'+esc(z.ga)+'">(otro GA)</small>':''}</label>`).join('')}</div><p><span id="cuenta">${D.zonas.filter(z=>z.ga===zg).length}</span> de 12 seleccionadas</p><button onclick="hacer('zona',{ga:zg,lista:marcadas()})">Guardar zona</button>`:''}<table>${D.gas.map(g=>`<tr><td>${esc(g)}</td><td>${D.zonas.filter(z=>z.ga===g).map(z=>esc(z.sucursal)).join(', ')||'Sin farmacias'}</td></tr>`).join('')}</table></section>
+<section ${y.admin?'':'hidden'}><h2>Nueva actividad</h2>${inp('aa','Área')}${inp('ad','Actividad')}<select id="af"><option>Diaria</option><option>Semanal</option><option>Mensual</option></select><button onclick="hacer('actividad',{area:v('aa'),actividad:v('ad'),frecuencia:v('af')})">Agregar</button></section>`;
+  if(vista==='tareas'&&(y.gerente||y.admin)){
+    const u=D.usuarios.find(u=>u.usuario===tu&&u.rol!=='admin'&&(y.admin||(u.sucursal===y.sucursal&&u.rol!=='Gerente Sucursal'))),m=u&&u.tareas?u.tareas.split('\n'):[];
+    h+=`<section><h2>Actividades por colaborador</h2><select onchange="tu=this.value;ver()"><option value="">Seleccione un colaborador</option>${D.usuarios.filter(x=>x.rol!=='admin'&&x.rol!=='Gerente de Area'&&x.activo==='SI'&&(y.admin||(x.sucursal===y.sucursal&&x.rol!=='Gerente Sucursal'))).map(x=>`<option value="${esc(x.usuario)}" ${x.usuario===tu?'selected':''}>${esc(x.sucursal)} | ${esc(x.nombre)} (${esc(x.rol)}, usuario ${esc(x.usuario)})</option>`).join('')}</select>${u?`${D.actividades.map(a=>`<label style="display:block"><input type="checkbox" name="t" value="${esc(clave(a))}" ${m.includes(clave(a))?'checked':''}> ${esc(clave(a))} (${esc(a.frecuencia)})</label>`).join('')}<p>Sin ninguna marcada, podrá registrar todas las actividades.</p><button onclick="hacer('tareas',{usuario:tu,lista:[...document.querySelectorAll('[name=t]:checked')].map(x=>x.value)})">Guardar actividades</button>`:''}</section>`;
+  }
+  app.innerHTML=h;
+}
+ver();
+</script></body></html>
