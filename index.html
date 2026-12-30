@@ -150,24 +150,17 @@ const esc=s=>String(s||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const URL_GS='https://script.google.com/macros/s/AKfycbzFH84IrYbCyUWS-3Wkon2dAOnPVM2eAFbm7HXnxMiqxOcBF60kJYPEFYkKuWwhL2-K7A/exec';
 async function run(f,...a){
   let j;
-  // Solo se reintenta lo que se puede repetir sin duplicar
-  const veces=f==='login'||['datos','foto','registrar'].includes(a[1])?3:1;
-  for(let i=1;;i++){
-    try{j=await (await fetch(URL_GS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({f,a})})).json();break;}
-    catch(e){
-      if(i>=veces)throw new Error('No hay conexión con Google. Revise internet y la implementación.');
-      await new Promise(r=>setTimeout(r,i*1500+Math.random()*1500));
-    }
-  }
+  try{j=await (await fetch(URL_GS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({f,a})})).json();}
+  catch(e){throw new Error('No hay conexión con Google. Revise internet y la implementación.');}
   if(j.error)throw new Error(j.error);
   return j.r;
 }
 const inp=(id,ph,t='text')=>`<input id="${id}" type="${t}" placeholder="${ph}">`;
 let ocupado=false;
-const base=()=>desde||new Date(Date.parse(D.hoy+'T12:00:00Z')-13*864e5).toISOString().slice(0,10);
+const base=()=>desde||new Date(Date.parse(D.hoy+'T12:00:00Z')-29*864e5).toISOString().slice(0,10);
 async function hacer(accion,d){
   if(ocupado)return;ocupado=true;document.body.style.cursor='wait';
-  try{const r=await run('api',token,accion,{desde:(vista==='mensual'||vista==='resumen')&&D&&mesAnt(mes||D.hoy.slice(0,7))+'-01'<base()?mesAnt(mes||D.hoy.slice(0,7))+'-01':desde,hasta,...d});if(r.cambio)aplicar(r.cambio);else{const z=r.registros;r.registros=z.f.map(f=>Object.fromEntries(z.k.map((k,i)=>[k,z.d[f[i]]])));D=r;desfase=r.ahora?r.ahora-Date.now():0;}if(accion==='registrar')capturas=[];if(accion==='clave')cerrarClave();ver();if(accion!=='datos')aviso('Guardado');}
+  try{const r=await run('api',token,accion,{desde:(vista==='mensual'||vista==='resumen')&&D&&mesAnt(mes||D.hoy.slice(0,7))+'-01'<base()?mesAnt(mes||D.hoy.slice(0,7))+'-01':desde,hasta,...d});if(r.cambio)aplicar(r.cambio);else{D=r;desfase=r.ahora?r.ahora-Date.now():0;}if(accion==='registrar')capturas=[];if(accion==='clave')cerrarClave();ver();if(accion!=='datos')aviso('Guardado');}
   catch(e){aviso(e.message);if(e.message.startsWith('Sesión vencida'))salir();}
   ocupado=false;document.body.style.cursor='';
 }
@@ -374,11 +367,7 @@ function pendientesHoy(c){
   const kpi=(n,t,col)=>`<div class="kpi" style="--c:var(${col})"><b>${n}</b>${t}</div>`;
   const chips=(l,k)=>l.map(x=>`<span class="suc ${k}">${esc(x.s)}</span>`).join('');
   const gas={};sin.forEach(x=>(gas[x.ga]??=[]).push(x));
-  const ult=[1,2,3].map(n=>new Date(Date.parse(D.hoy+'T12:00:00Z')-n*864e5).toISOString().slice(0,10));
-  const con=new Set(D.registros.filter(r=>ult.includes(r.fecha)&&r.estado!=='No cumple').map(r=>r.sucursal));
-  const atraso=c.filter(x=>D.inicios[x.s]&&D.inicios[x.s]<=ult[2]&&!con.has(x.s));
   return `<section class="hoy"><h2>Pendientes de hoy</h2>
-  ${atraso.length?`<h3>Alerta: sin registros en los últimos 3 días (${atraso.length})</h3><div class="sucs">${chips(atraso,'mal')}</div>`:''}
   <div class="kpis">${kpi(sin.length,'Sin ningún registro','--r')}${kpi(curso.length,'En progreso','--a')}${kpi(listas.length,'Al día','--v')}</div>
   ${curso.length?`<h3>En progreso (toque para ver lo que falta)</h3>${curso.map(x=>`<details><summary><b>${esc(x.s)}</b>${barra(porc(hechas(x),total))}<span>${hechas(x)} de ${total}</span></summary><ul>${x.faltanHoy.map(k=>`<li>${icono(k)} ${esc(k)}</li>`).join('')}</ul></details>`).join('')}`:''}
   ${sin.length?`<h3>Sin ningún registro, por GA</h3>${Object.entries(gas).sort((a,b)=>b[1].length-a[1].length).map(([g,l])=>`<details><summary><b>${esc(g)}</b><span>${l.length} ${l.length===1?'sucursal':'sucursales'}</span></summary><div class="sucs">${chips(l,'mal')}</div></details>`).join('')}`:''}
@@ -498,7 +487,7 @@ function darPermiso(el,rol,permiso){
 }
 function cargaMasiva(){
   const r=D.resultado;
-  return `<section><h2>Carga masiva de usuarios</h2><p>Columnas en este orden: <b>usuario, nombre, contraseña, rol, sucursal, GA, correo</b> (el correo es opcional). Máximo 200 por carga. El GA solo se usa para el rol Gerente de Area.</p>
+  return `<section><h2>Carga masiva de usuarios</h2><p>Columnas en este orden: <b>usuario, nombre, contraseña, rol, sucursal, GA</b>. Máximo 200 por carga. El GA solo se usa para el rol Gerente de Area.</p>
   <p><button onclick="plantilla()">Descargar plantilla</button> <input type="file" accept=".csv,.txt" aria-label="Archivo CSV" onchange="leerArchivo(this)"></p>
   <textarea id="masa" rows="7" style="width:100%" aria-label="Usuarios a cargar" placeholder="O pegue aquí las filas copiadas desde Excel"></textarea>
   <button onclick="subirMasivo()">Crear usuarios</button>
@@ -506,7 +495,7 @@ function cargaMasiva(){
 }
 function plantilla(){
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob(['\ufeffusuario;nombre;contraseña;rol;sucursal;GA;correo\r\n'],{type:'text/csv'}));
+  a.href=URL.createObjectURL(new Blob(['\ufeffusuario;nombre;contraseña;rol;sucursal;GA\r\n'],{type:'text/csv'}));
   a.download='plantilla_usuarios.csv';a.click();URL.revokeObjectURL(a.href);
 }
 async function leerArchivo(i){
@@ -519,8 +508,8 @@ function subirMasivo(){
   const t=$('masa').value.replace(/^\ufeff/,'');
   const filas=t.split(/\r?\n/).map((l,i)=>{
     const sep=l.includes('\t')?'\t':l.includes(';')?';':',';
-    const [usuario,nombre,clave,rol,sucursal,ga,correo]=l.split(sep).map(c=>c.trim().replace(/^"(.*)"$/,'$1'));
-    return {fila:i+1,usuario,nombre,clave,rol,sucursal,ga,correo};
+    const [usuario,nombre,clave,rol,sucursal,ga]=l.split(sep).map(c=>c.trim().replace(/^"(.*)"$/,'$1'));
+    return {fila:i+1,usuario,nombre,clave,rol,sucursal,ga};
   }).filter(f=>(f.usuario||f.nombre)&&(f.usuario||'').toLowerCase()!=='usuario');
   if(!filas.length)return aviso('No hay usuarios para cargar.');
   if(filas.length>200)return aviso('Máximo 200 usuarios por carga.');
@@ -595,7 +584,7 @@ function ver(){
 ${reportes(y,rs,grupo,kpi)}`;
   }
   if(vista==='admin'&&y.permisos.usuarios&&(y.admin||(y.area&&y.permisos.masivo)))h+=cargaMasiva();
-  if(vista==='admin'&&y.permisos.usuarios)h+=`<section><h2>Nuevo colaborador</h2>${inp('nu','Usuario')}${inp('nn','Nombre completo')}<select id="nr"><option value="">Seleccione un rol</option>${['Gerente de Area','Gerente Sucursal','Asistente de Ventas','Regente','AV Plus','Asistente Admin'].filter(r=>y.admin||(r!=='Asistente Admin'&&r!=='Gerente de Area'&&!(!y.area&&!y.admin&&esGS(r)))).map(r=>`<option>${r}</option>`).join('')}</select>${inp('np','Contraseña','password')}${inp('nc','Correo (opcional, para avisos)','email')}${!y.area&&!y.admin?lista('ns',[y.sucursal],y.sucursal,'Sucursal'):lista('ns',D.sucursales,'','Sucursal (no aplica a Gerente de Area)')}${y.admin?lista('ng',D.gas,'','Nombre del GA (solo Gerente de Area)'):''}<button onclick="hacer('usuario',{usuario:v('nu'),nombre:v('nn'),rol:v('nr'),sucursal:v('ns'),ga:$('ng')?v('ng'):'',clave:v('np'),correo:v('nc')})">Crear</button><table>${D.usuarios.map(u=>`<tr><td>${esc(u.usuario)}</td><td>${esc(u.nombre)}</td><td>${esc(u.cargo)}</td>${y.admin?`<td><input id="m_${esc(u.usuario)}" type="email" placeholder="Correo" value="${esc(u.correo)}"><button onclick="hacer('correo',{usuario:'${esc(u.usuario)}',correo:v('m_${esc(u.usuario)}')})">Guardar correo</button></td>`:''}<td>${!y.admin?esc(u.sucursal):u.rol==='admin'?'':(u.rol==='Gerente de Area'?lista('g_'+esc(u.usuario),D.gas,u.ga,'GA'):lista('s_'+esc(u.usuario),D.sucursales,u.sucursal,'Sucursal'))+`<button onclick="hacer('asignar',{usuario:'${esc(u.usuario)}',${u.rol==='Gerente de Area'?'ga':'sucursal'}:v('${u.rol==='Gerente de Area'?'g':'s'}_${esc(u.usuario)}')})">Asignar</button>`}</td><td>${!y.admin?(u.activo==='SI'?'Activo':'Inactivo'):u.rol==='admin'?'Administrador':`<button onclick="hacer('activar',{usuario:'${esc(u.usuario)}'})">${u.activo==='SI'?'Desactivar':'Activar'}</button>`}</td><td>${u.rol!=='admin'&&u.usuario!==y.usuario&&(y.admin||(u.rol!=='Gerente de Area'&&!(!y.area&&!y.admin&&esGS(u.rol))))?`<button onclick="restablecer('${esc(u.usuario)}')">Restablecer clave</button>`:''}</td></tr>`).join('')}</table></section>
+  if(vista==='admin'&&y.permisos.usuarios)h+=`<section><h2>Nuevo colaborador</h2>${inp('nu','Usuario')}${inp('nn','Nombre completo')}<select id="nr"><option value="">Seleccione un rol</option>${['Gerente de Area','Gerente Sucursal','Asistente de Ventas','Regente','AV Plus','Asistente Admin'].filter(r=>y.admin||(r!=='Asistente Admin'&&r!=='Gerente de Area'&&!(!y.area&&!y.admin&&esGS(r)))).map(r=>`<option>${r}</option>`).join('')}</select>${inp('np','Contraseña','password')}${!y.area&&!y.admin?lista('ns',[y.sucursal],y.sucursal,'Sucursal'):lista('ns',D.sucursales,'','Sucursal (no aplica a Gerente de Area)')}${y.admin?lista('ng',D.gas,'','Nombre del GA (solo Gerente de Area)'):''}<button onclick="hacer('usuario',{usuario:v('nu'),nombre:v('nn'),rol:v('nr'),sucursal:v('ns'),ga:$('ng')?v('ng'):'',clave:v('np')})">Crear</button><table>${D.usuarios.map(u=>`<tr><td>${esc(u.usuario)}</td><td>${esc(u.nombre)}</td><td>${esc(u.cargo)}</td><td>${!y.admin?esc(u.sucursal):u.rol==='admin'?'':(u.rol==='Gerente de Area'?lista('g_'+esc(u.usuario),D.gas,u.ga,'GA'):lista('s_'+esc(u.usuario),D.sucursales,u.sucursal,'Sucursal'))+`<button onclick="hacer('asignar',{usuario:'${esc(u.usuario)}',${u.rol==='Gerente de Area'?'ga':'sucursal'}:v('${u.rol==='Gerente de Area'?'g':'s'}_${esc(u.usuario)}')})">Asignar</button>`}</td><td>${!y.admin?(u.activo==='SI'?'Activo':'Inactivo'):u.rol==='admin'?'Administrador':`<button onclick="hacer('activar',{usuario:'${esc(u.usuario)}'})">${u.activo==='SI'?'Desactivar':'Activar'}</button>`}</td><td>${u.rol!=='admin'&&u.usuario!==y.usuario&&(y.admin||(u.rol!=='Gerente de Area'&&!(!y.area&&!y.admin&&esGS(u.rol))))?`<button onclick="restablecer('${esc(u.usuario)}')">Restablecer clave</button>`:''}</td></tr>`).join('')}</table></section>
 <section ${y.admin?'':'hidden'}><h2>Zonas de los GA (máximo 12 sucursales)</h2>${lista('zg',D.gas,zg,'Seleccione GA','onchange="zg=this.value;ver()"')}${zg?`<div style="max-height:240px;overflow:auto">${D.zonas.map(z=>`<label style="display:inline-block;width:135px"><input type="checkbox" name="z" value="${esc(z.sucursal)}" ${z.ga===zg?'checked':''} onchange="contar(this)">${esc(z.sucursal)}${z.ga&&z.ga!==zg?' <small title="'+esc(z.ga)+'">(otro GA)</small>':''}</label>`).join('')}</div><p><span id="cuenta">${D.zonas.filter(z=>z.ga===zg).length}</span> de 12 seleccionadas</p><button onclick="hacer('zona',{ga:zg,lista:marcadas()})">Guardar zona</button>`:''}<table>${D.gas.map(g=>`<tr><td>${esc(g)}</td><td>${D.zonas.filter(z=>z.ga===g).map(z=>esc(z.sucursal)).join(', ')||'Sin farmacias'}</td></tr>`).join('')}</table></section>
 <section ${y.admin?'':'hidden'}><h2>Nueva actividad</h2>${inp('aa','Área')}${inp('ad','Actividad')}<select id="af"><option>Diaria</option><option>Semanal</option><option>Mensual</option></select><button onclick="hacer('actividad',{area:v('aa'),actividad:v('ad'),frecuencia:v('af')})">Agregar</button></section>`;
   if(vista==='tareas'&&y.permisos.tareas){
@@ -672,15 +661,7 @@ function tendencias(m){
   D.registros.filter(r=>r.estado==='No cumple'&&r.fecha.startsWith(m)&&(!fs||r.sucursal===fs)).forEach(r=>{const k=r.observaciones.split('Motivo: ').pop();motivos[k]=(motivos[k]||0)+1;});
   const tab=(t,f)=>`<section><h2>${t}</h2><table>${f.map(([k,x])=>`<tr><td>${esc(k)}</td><td><b>${x}</b></td></tr>`).join('')||'<tr><td>Sin datos</td></tr>'}</table></section>`;
   const actual=pct(act);
-  const semanas=[3,2,1,0].map(n=>[0,6].map(x=>new Date(+lun+(x-7*n)*864e5).toISOString().slice(0,10)));
-  const porGa={};
-  semanas.forEach(([p,q],i)=>{
-    if(p<D.desde)return;
-    const s={};cumplimiento(p,q).forEach(x=>(s[x.ga]??=[]).push(x));
-    Object.entries(s).forEach(([ga,l])=>{(porGa[ga]??=[null,null,null,null])[i]=pct(l);});
-  });
-  const tendencia=`<section><h2>Tendencia semanal por GA</h2><table><tr><th>GA</th>${semanas.map(([p])=>`<th>Semana del ${p.slice(8)}/${p.slice(5,7)}</th>`).join('')}</tr>${Object.entries(porGa).map(([ga,l])=>`<tr><td>${esc(ga)}</td>${l.map(p=>`<td>${p===null?'Sin datos':p+'%'}</td>`).join('')}</tr>`).join('')}</table></section>`;
-  return `<section><h2>Frente al mes anterior</h2>${actual===null||ant===null?'Aún no hay datos para comparar.':`${actual}% ahora y ${ant}% en ${a} (${actual>=ant?'+':''}${actual-ant} puntos).`}</section>${tendencia}<div class="dos">${tab('Ranking por GA, última semana',Object.entries(g).map(([k,l])=>[k,pct(l)]).filter(x=>x[1]!==null).sort((a,b)=>b[1]-a[1]).map(([k,p])=>[k,p+'%']))}${tab('Actividades más incumplidas',Object.entries(acts).map(([k,x])=>[k,porc(x[0],x[1])]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,p])=>[k,p+'% sin cumplir']))}${tab('Motivos de rechazo',Object.entries(motivos).sort((a,b)=>b[1]-a[1]))}</div>`;
+  return `<section><h2>Frente al mes anterior</h2>${actual===null||ant===null?'Aún no hay datos para comparar.':`${actual}% ahora y ${ant}% en ${a} (${actual>=ant?'+':''}${actual-ant} puntos).`}</section><div class="dos">${tab('Ranking por GA, última semana',Object.entries(g).map(([k,l])=>[k,pct(l)]).filter(x=>x[1]!==null).sort((a,b)=>b[1]-a[1]).map(([k,p])=>[k,p+'%']))}${tab('Actividades más incumplidas',Object.entries(acts).map(([k,x])=>[k,porc(x[0],x[1])]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,p])=>[k,p+'% sin cumplir']))}${tab('Motivos de rechazo',Object.entries(motivos).sort((a,b)=>b[1]-a[1]))}</div>`;
 }
 function exportar(){
   const m=mes||D.hoy.slice(0,7),k=['fecha','hora','sucursal','ga','nombre','area','actividad','estado','verificado','observaciones'];
